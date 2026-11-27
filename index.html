@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Taboo Party" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Critter &amp; Wonder Taboo — Ages 6+ Party Game</title>
+  <style>
+    :root {
+      --bg: #f7f8fc;
+      --card: #ffffff;
+      --card-border: #e2e8f0;
+      --border: #cbd5e1;
+      --fg: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-fg: #1e293b;
+      --success: #16a34a;
+      --warning: #d97706;
+      --gold-bg: #fef3c7;
+      --gold-border: #f59e0b;
+      --gold-text: #92400e;
+      --error: #dc2626;
+      --error-soft: rgba(220, 38, 38, 0.1);
+      --error-border: rgba(220, 38, 38, 0.3);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --card: #111827;
+        --card-border: #1f2937;
+        --border: #374151;
+        --fg: #f8fafc;
+        --muted: #94a3b8;
+        --primary: #3b82f6;
+        --primary-fg: #ffffff;
+        --secondary: #1f2937;
+        --secondary-fg: #e2e8f0;
+        --success: #22c55e;
+        --warning: #fbbf24;
+        --gold-bg: rgba(245, 158, 11, 0.16);
+        --gold-border: #f59e0b;
+        --gold-text: #fde68a;
+        --error: #ef4444;
+        --error-soft: rgba(239, 68, 68, 0.14);
+        --error-border: rgba(239, 68, 68, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      border: none;
+      background: none;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    input {
+      font: inherit;
+      color: var(--fg);
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    .hidden { display: none !important; }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Animations */
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      70% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-1deg); }
+      40% { transform: translateX(8px) rotate(1deg); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    @keyframes pulseUrgent {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+    @keyframes challengeGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35), 0 10px 25px -5px rgba(245, 158, 11, 0.2); }
+      50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.15), 0 12px 28px -5px rgba(245, 158, 11, 0.35); }
+    }
+
+    .animate-pop { animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .animate-shake { animation: shake 0.35s ease-in-out; }
+    .animate-urgent { animation: pulseUrgent 0.6s ease-in-out infinite; color: var(--error) !important; }
+    .challenge-glow { animation: challengeGlow 1.8s ease-in-out infinite; }
+
+    /* Layout Helpers */
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .flex-1 { flex: 1; display: flex; flex-direction: column; }
+    .between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .col-span-2 { grid-column: span 2; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Surfaces */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 14px 16px;
+    }
+
+    .label-caps {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    /* Buttons & Inputs */
+    .btn-primary {
+      width: 100%;
+      padding: 18px;
+      border-radius: 18px;
+      background: var(--primary);
+      color: var(--primary-fg);
+      font-size: 20px;
+      font-weight: 900;
+      text-align: center;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-ghost {
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .chip {
+      padding: 12px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--card-border);
+      background: var(--bg);
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+
+    .seg-btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: var(--bg);
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .seg-btn.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+
+    .team-input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 17px;
+      font-weight: 800;
+      outline: none;
+    }
+    .team-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+    }
+
+    /* Playing Card */
+    .play-card {
+      background: var(--card);
+      border: 2px solid var(--card-border);
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: 0 10px 25px -8px rgba(15, 23, 42, 0.12);
+    }
+
+    .play-card.is-challenge {
+      border: 3px solid var(--gold-border);
+    }
+
+    .challenge-ribbon {
+      background: linear-gradient(90deg, #f59e0b, #d97706);
+      color: #ffffff;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .challenge-callout {
+      background: var(--gold-bg);
+      border: 2px solid var(--gold-border);
+      border-radius: 18px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .challenge-icon {
+      font-size: 38px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .challenge-title {
+      font-size: 19px;
+      font-weight: 900;
+      color: var(--gold-text);
+      letter-spacing: 0.01em;
+    }
+
+    .challenge-rule {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--fg);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .card-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .target-box {
+      padding: 14px 6px;
+      text-align: center;
+      border-top: 1px solid var(--card-border);
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .target-word {
+      font-size: clamp(38px, 11vw, 52px);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.06;
+      word-break: break-word;
+    }
+
+    .taboo-pill {
+      padding: 12px 8px;
+      border-radius: 14px;
+      background: var(--error-soft);
+      border: 2px solid var(--error-border);
+      color: var(--error);
+      text-align: center;
+      font-size: clamp(17px, 4.8vw, 22px);
+      font-weight: 900;
+      line-height: 1.15;
+    }
+
+    /* Action Bar */
+    .action-btn {
+      padding: 16px 6px;
+      border-radius: 20px;
+      font-size: 17px;
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .btn-oops { background: var(--error); color: #fff; }
+    .btn-skip { background: var(--secondary); color: var(--secondary-fg); }
+    .btn-gotit { background: var(--success); color: #fff; }
+    .btn-gotit.bonus {
+      box-shadow: 0 0 0 3px var(--gold-border);
+    }
+
+    /* Timer */
+    .timer-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--card-border);
+      overflow: hidden;
+    }
+    .timer-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s linear, background-color 0.3s ease;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas" class="hidden"></canvas>
+  <div id="app" class="app-shell"></div>
+
+  <script>
+    // Register Service Worker for offline PWA support
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // =========================================================
+    // 1. DECK DATA (Ages 6+, Fun Themes + Extra Challenges)
+    // =========================================================
+    const THEMES = {
+      all: { id: 'all', label: 'All Decks (136 Cards)', emoji: '🎲' },
+      animals: { id: 'animals', label: 'Wild Animals', emoji: '🦁' },
+      food: { id: 'food', label: 'Yummy Food', emoji: '🍕' },
+      adventure: { id: 'adventure', label: 'Space & Magic', emoji: '🚀' },
+      everyday: { id: 'everyday', label: 'Everyday Fun', emoji: '🏠' },
+      sports: { id: 'sports', label: 'Sports & Games', emoji: '⚽' },
+      nature: { id: 'nature', label: 'Nature & Weather', emoji: '🌦️' },
+      arts: { id: 'arts', label: 'Arts & Jobs', emoji: '🎨' },
+      party: { id: 'party', label: 'Party & Holidays', emoji: '🎉' }
+    };
+
+    const CHALLENGES = {
+      rhyme: { id: 'rhyme', emoji: '🎤', title: 'RHYME TIME!', rule: 'You can ONLY give rhyming clues!' },
+      robot: { id: 'robot', emoji: '🤖', title: 'ROBOT VOICE!', rule: 'Talk like a stiff robot while giving clues!' },
+      threeWords: { id: 'threeWords', emoji: '🤫', title: '3-WORD LIMIT!', rule: 'You can only say 3 words total for this card!' },
+      sing: { id: 'sing', emoji: '🎶', title: 'SING IT!', rule: 'Sing your clues to any tune!' },
+      slowMo: { id: 'slowMo', emoji: '🐢', title: 'SUPER SLOW-MO!', rule: 'Speak in super slow motion!' },
+      noHands: { id: 'noHands', emoji: '🙈', title: 'NO HANDS!', rule: 'Keep your hands behind your back—no pointing!' },
+      questions: { id: 'questions', emoji: '❓', title: 'QUESTIONS ONLY!', rule: 'Every clue must be asked as a question!' },
+      whisper: { id: 'whisper', emoji: '🐭', title: 'WHISPER MODE!', rule: 'Whisper your clues—no loud talking!' },
+      animalSounds: { id: 'animalSounds', emoji: '🦁', title: 'ANIMAL SOUNDS!', rule: 'Start every clue with a funny animal sound!' },
+      superFast: { id: 'superFast', emoji: '⚡', title: 'SUPER FAST!', rule: 'Talk as fast as you can like a racecar!' },
+      eyesClosed: { id: 'eyesClosed', emoji: '👀', title: 'EYES CLOSED!', rule: 'Keep your eyes closed while giving clues!' },
+      pirateVoice: { id: 'pirateVoice', emoji: '🏴‍☠️', title: 'PIRATE VOICE!', rule: 'Talk like a pirate ("Ahoy, matey!") for every clue!' },
+      bounceTalk: { id: 'bounceTalk', emoji: '🦘', title: 'BOUNCE & TALK!', rule: 'Hop or bounce in place while giving clues!' },
+      oneWord: { id: 'oneWord', emoji: '1️⃣', title: 'ONE-WORD CLUES!', rule: 'Say only one word at a time with a pause!' }
+    };
+
+    const CARDS = [
+      // --- ANIMALS (18) ---
+      { word: 'PENGUIN', taboo: ['Bird', 'Ice', 'Black', 'Waddle'], theme: 'animals', challenge: 'rhyme' },
+      { word: 'GIRAFFE', taboo: ['Neck', 'Tall', 'Spots', 'Zoo'], theme: 'animals', challenge: 'animalSounds' },
+      { word: 'OCTOPUS', taboo: ['Eight', 'Tentacles', 'Ocean', 'Squid'], theme: 'animals', challenge: 'noHands' },
+      { word: 'KANGAROO', taboo: ['Jump', 'Pouch', 'Australia', 'Hop'], theme: 'animals', challenge: 'bounceTalk' },
+      { word: 'BUTTERFLY', taboo: ['Wings', 'Caterpillar', 'Fly', 'Bug'], theme: 'animals', challenge: 'whisper' },
+      { word: 'DINOSAUR', taboo: ['T-Rex', 'Extinct', 'Old', 'Roar'], theme: 'animals', challenge: 'slowMo' },
+      { word: 'PUPPY', taboo: ['Dog', 'Bark', 'Baby', 'Pet'], theme: 'animals', challenge: 'rhyme' },
+      { word: 'FROG', taboo: ['Green', 'Hop', 'Ribbit', 'Pond'], theme: 'animals', challenge: 'bounceTalk' },
+      { word: 'ELEPHANT', taboo: ['Trunk', 'Big', 'Ears', 'Gray'], theme: 'animals', challenge: 'eyesClosed' },
+      { word: 'SHARK', taboo: ['Teeth', 'Ocean', 'Fin', 'Swim'], theme: 'animals', challenge: 'sing' },
+      { word: 'OWL', taboo: ['Hoot', 'Night', 'Bird', 'Tree'], theme: 'animals', challenge: 'animalSounds' },
+      { word: 'TURTLE', taboo: ['Shell', 'Slow', 'Green', 'Walk'], theme: 'animals', challenge: 'slowMo' },
+      { word: 'BEE', taboo: ['Honey', 'Buzz', 'Sting', 'Yellow'], theme: 'animals', challenge: 'rhyme' },
+      { word: 'MONKEY', taboo: ['Banana', 'Tree', 'Tail', 'Swing'], theme: 'animals', challenge: null },
+      { word: 'FLAMINGO', taboo: ['Pink', 'Leg', 'Bird', 'Stand'], theme: 'animals', challenge: 'threeWords' },
+      { word: 'DOLPHIN', taboo: ['Ocean', 'Swim', 'Jump', 'Smart'], theme: 'animals', challenge: 'superFast' },
+      { word: 'ZEBRA', taboo: ['Stripes', 'Horse', 'Black', 'White'], theme: 'animals', challenge: 'oneWord' },
+      { word: 'KITTEN', taboo: ['Cat', 'Meow', 'Baby', 'Purr'], theme: 'animals', challenge: 'whisper' },
+
+      // --- YUMMY FOOD (18) ---
+      { word: 'PIZZA', taboo: ['Cheese', 'Slice', 'Pepperoni', 'Oven'], theme: 'food', challenge: 'superFast' },
+      { word: 'ICE CREAM', taboo: ['Cold', 'Cone', 'Scoop', 'Sweet'], theme: 'food', challenge: 'sing' },
+      { word: 'BANANA', taboo: ['Yellow', 'Peel', 'Fruit', 'Monkey'], theme: 'food', challenge: 'rhyme' },
+      { word: 'POPCORN', taboo: ['Movie', 'Butter', 'White', 'Snack'], theme: 'food', challenge: 'bounceTalk' },
+      { word: 'PANCAKE', taboo: ['Breakfast', 'Syrup', 'Flat', 'Round'], theme: 'food', challenge: 'threeWords' },
+      { word: 'WATERMELON', taboo: ['Red', 'Seeds', 'Green', 'Summer'], theme: 'food', challenge: 'oneWord' },
+      { word: 'COOKIE', taboo: ['Chocolate', 'Bake', 'Sweet', 'Milk'], theme: 'food', challenge: 'whisper' },
+      { word: 'SPAGHETTI', taboo: ['Noodles', 'Sauce', 'Pasta', 'Meatball'], theme: 'food', challenge: null },
+      { word: 'TACO', taboo: ['Shell', 'Tuesday', 'Meat', 'Salsa'], theme: 'food', challenge: 'questions' },
+      { word: 'APPLE', taboo: ['Red', 'Tree', 'Fruit', 'Crunch'], theme: 'food', challenge: 'rhyme' },
+      { word: 'MARSHMALLOW', taboo: ['Campfire', 'White', 'Soft', 'Smore'], theme: 'food', challenge: 'eyesClosed' },
+      { word: 'FRENCH FRIES', taboo: ['Potato', 'Ketchup', 'Salt', 'Burger'], theme: 'food', challenge: null },
+      { word: 'BIRTHDAY CAKE', taboo: ['Candles', 'Frosting', 'Party', 'Sweet'], theme: 'food', challenge: 'sing' },
+      { word: 'DONUT', taboo: ['Hole', 'Glaze', 'Sprinkles', 'Round'], theme: 'food', challenge: null },
+      { word: 'STRAWBERRY', taboo: ['Red', 'Berry', 'Seeds', 'Fruit'], theme: 'food', challenge: 'noHands' },
+      { word: 'PEANUT BUTTER', taboo: ['Jelly', 'Sandwich', 'Bread', 'Sticky'], theme: 'food', challenge: null },
+      { word: 'HOT DOG', taboo: ['Bun', 'Mustard', 'Ketchup', 'Grill'], theme: 'food', challenge: 'rhyme' },
+      { word: 'CUPCAKE', taboo: ['Frosting', 'Mini', 'Bake', 'Sweet'], theme: 'food', challenge: null },
+
+      // --- SPACE, MAGIC & ADVENTURE (18) ---
+      { word: 'ASTRONAUT', taboo: ['Space', 'Moon', 'Rocket', 'Helmet'], theme: 'adventure', challenge: 'robot' },
+      { word: 'PIRATE', taboo: ['Ship', 'Treasure', 'Eye Patch', 'Arrr'], theme: 'adventure', challenge: 'pirateVoice' },
+      { word: 'RAINBOW', taboo: ['Colors', 'Sky', 'Rain', 'Sun'], theme: 'adventure', challenge: 'rhyme' },
+      { word: 'DRAGON', taboo: ['Fire', 'Wings', 'Fly', 'Monster'], theme: 'adventure', challenge: 'animalSounds' },
+      { word: 'SUPERHERO', taboo: ['Cape', 'Fly', 'Powers', 'Save'], theme: 'adventure', challenge: 'noHands' },
+      { word: 'CASTLE', taboo: ['King', 'Queen', 'Knight', 'Tower'], theme: 'adventure', challenge: null },
+      { word: 'ROBOT', taboo: ['Metal', 'Machine', 'Beep', 'Batteries'], theme: 'adventure', challenge: 'robot' },
+      { word: 'MERMAID', taboo: ['Tail', 'Fish', 'Ocean', 'Princess'], theme: 'adventure', challenge: 'pirateVoice' },
+      { word: 'UNICORN', taboo: ['Horn', 'Horse', 'Magic', 'Rainbow'], theme: 'adventure', challenge: 'whisper' },
+      { word: 'VOLCANO', taboo: ['Lava', 'Hot', 'Mountain', 'Erupt'], theme: 'adventure', challenge: null },
+      { word: 'CAMPING', taboo: ['Tent', 'Fire', 'Woods', 'Sleep'], theme: 'adventure', challenge: 'questions' },
+      { word: 'WIZARD', taboo: ['Magic', 'Wand', 'Hat', 'Spell'], theme: 'adventure', challenge: 'oneWord' },
+      { word: 'TREASURE', taboo: ['Gold', 'Map', 'Chest', 'Pirate'], theme: 'adventure', challenge: 'threeWords' },
+      { word: 'MOON', taboo: ['Night', 'Sky', 'Stars', 'Round'], theme: 'adventure', challenge: 'rhyme' },
+      { word: 'GHOST', taboo: ['Boo', 'White', 'Scary', 'Halloween'], theme: 'adventure', challenge: 'eyesClosed' },
+      { word: 'ROCKET', taboo: ['Space', 'Blast', 'Fly', 'Stars'], theme: 'adventure', challenge: 'superFast' },
+      { word: 'ALIEN', taboo: ['Space', 'Green', 'UFO', 'Mars'], theme: 'adventure', challenge: 'robot' },
+      { word: 'SUBMARINE', taboo: ['Ocean', 'Underwater', 'Yellow', 'Boat'], theme: 'adventure', challenge: null },
+
+      // --- EVERYDAY & PLAYTIME (18) ---
+      { word: 'BICYCLE', taboo: ['Wheels', 'Ride', 'Pedal', 'Helmet'], theme: 'everyday', challenge: 'superFast' },
+      { word: 'TOOTHBRUSH', taboo: ['Teeth', 'Paste', 'Clean', 'Mouth'], theme: 'everyday', challenge: 'noHands' },
+      { word: 'TRAMPOLINE', taboo: ['Jump', 'Bounce', 'High', 'Backyard'], theme: 'everyday', challenge: 'bounceTalk' },
+      { word: 'BACKPACK', taboo: ['School', 'Bag', 'Books', 'Shoulders'], theme: 'everyday', challenge: null },
+      { word: 'UMBRELLA', taboo: ['Rain', 'Wet', 'Open', 'Sky'], theme: 'everyday', challenge: 'rhyme' },
+      { word: 'PAJAMAS', taboo: ['Sleep', 'Bed', 'Night', 'Wear'], theme: 'everyday', challenge: 'eyesClosed' },
+      { word: 'SNOWMAN', taboo: ['Cold', 'Carrot', 'Winter', 'White'], theme: 'everyday', challenge: 'sing' },
+      { word: 'GUITAR', taboo: ['Music', 'Strings', 'Play', 'Song'], theme: 'everyday', challenge: null },
+      { word: 'CAMERA', taboo: ['Picture', 'Photo', 'Smile', 'Click'], theme: 'everyday', challenge: 'threeWords' },
+      { word: 'SOCCER BALL', taboo: ['Kick', 'Goal', 'Black', 'White'], theme: 'everyday', challenge: null },
+      { word: 'PILLOW', taboo: ['Bed', 'Soft', 'Head', 'Sleep'], theme: 'everyday', challenge: 'whisper' },
+      { word: 'FIRE TRUCK', taboo: ['Red', 'Siren', 'Water', 'Hose'], theme: 'everyday', challenge: 'superFast' },
+      { word: 'SUNGLASSES', taboo: ['Eyes', 'Sun', 'Bright', 'Wear'], theme: 'everyday', challenge: 'eyesClosed' },
+      { word: 'BALLOON', taboo: ['Float', 'Air', 'Pop', 'Party'], theme: 'everyday', challenge: 'rhyme' },
+      { word: 'SWING', taboo: ['Park', 'Push', 'High', 'Chain'], theme: 'everyday', challenge: null },
+      { word: 'TELEPHONE', taboo: ['Call', 'Talk', 'Ring', 'Number'], theme: 'everyday', challenge: 'questions' },
+      { word: 'FLASHLIGHT', taboo: ['Dark', 'Light', 'Battery', 'Shine'], theme: 'everyday', challenge: 'oneWord' },
+      { word: 'ROLLERCOASTER', taboo: ['Ride', 'Fast', 'Park', 'Track'], theme: 'everyday', challenge: 'slowMo' },
+
+      // --- SPORTS & GAMES (16) ---
+      { word: 'BASKETBALL', taboo: ['Hoop', 'Dribble', 'Orange', 'Bounce'], theme: 'sports', challenge: 'bounceTalk' },
+      { word: 'SWIMMING', taboo: ['Pool', 'Water', 'Splash', 'Goggles'], theme: 'sports', challenge: 'noHands' },
+      { word: 'HIDE AND SEEK', taboo: ['Count', 'Find', 'Tree', 'Quiet'], theme: 'sports', challenge: 'whisper' },
+      { word: 'BOWLING', taboo: ['Pins', 'Ball', 'Strike', 'Alley'], theme: 'sports', challenge: null },
+      { word: 'SKATEBOARD', taboo: ['Wheels', 'Ride', 'Board', 'Tricks'], theme: 'sports', challenge: 'rhyme' },
+      { word: 'HOPSCOTCH', taboo: ['Jump', 'Chalk', 'Squares', 'Sidewalk'], theme: 'sports', challenge: 'bounceTalk' },
+      { word: 'BASEBALL', taboo: ['Bat', 'Hit', 'Home Run', 'Glove'], theme: 'sports', challenge: 'threeWords' },
+      { word: 'ICE SKATING', taboo: ['Cold', 'Rink', 'Slip', 'Blades'], theme: 'sports', challenge: null },
+      { word: 'JUMP ROPE', taboo: ['Skip', 'String', 'Hop', 'Spin'], theme: 'sports', challenge: 'sing' },
+      { word: 'VIDEO GAME', taboo: ['Controller', 'Screen', 'Play', 'Level'], theme: 'sports', challenge: 'robot' },
+      { word: 'TAG', taboo: ['Run', 'It', 'Chase', 'Touch'], theme: 'sports', challenge: 'rhyme' },
+      { word: 'GYMNASTICS', taboo: ['Flip', 'Cartwheel', 'Mat', 'Balance'], theme: 'sports', challenge: null },
+      { word: 'TENNIS', taboo: ['Racket', 'Net', 'Yellow', 'Hit'], theme: 'sports', challenge: 'questions' },
+      { word: 'SURFING', taboo: ['Wave', 'Ocean', 'Board', 'Stand'], theme: 'sports', challenge: 'pirateVoice' },
+      { word: 'CHESS', taboo: ['King', 'Queen', 'Board', 'Black'], theme: 'sports', challenge: 'slowMo' },
+      { word: 'SLEDDING', taboo: ['Snow', 'Hill', 'Winter', 'Slide'], theme: 'sports', challenge: 'superFast' },
+
+      // --- NATURE & WEATHER (16) ---
+      { word: 'THUNDERSTORM', taboo: ['Lightning', 'Rain', 'Loud', 'Clouds'], theme: 'nature', challenge: 'whisper' },
+      { word: 'OCEAN', taboo: ['Water', 'Waves', 'Fish', 'Salt'], theme: 'nature', challenge: 'pirateVoice' },
+      { word: 'MOUNTAIN', taboo: ['High', 'Climb', 'Peak', 'Snow'], theme: 'nature', challenge: 'slowMo' },
+      { word: 'WATERFALL', taboo: ['Splash', 'River', 'Drop', 'Rocks'], theme: 'nature', challenge: null },
+      { word: 'SNOWFLAKE', taboo: ['Winter', 'White', 'Cold', 'Fall'], theme: 'nature', challenge: 'rhyme' },
+      { word: 'TORNADO', taboo: ['Spin', 'Wind', 'Storm', 'Twister'], theme: 'nature', challenge: 'noHands' },
+      { word: 'BEACH', taboo: ['Sand', 'Ocean', 'Sun', 'Towel'], theme: 'nature', challenge: null },
+      { word: 'SUNSET', taboo: ['Sky', 'Orange', 'Night', 'Sun'], theme: 'nature', challenge: 'sing' },
+      { word: 'FLOWER', taboo: ['Petals', 'Garden', 'Smell', 'Bee'], theme: 'nature', challenge: 'oneWord' },
+      { word: 'TREEHOUSE', taboo: ['Climb', 'Wood', 'Backyard', 'Branch'], theme: 'nature', challenge: 'threeWords' },
+      { word: 'DESERT', taboo: ['Sand', 'Hot', 'Dry', 'Camel'], theme: 'nature', challenge: null },
+      { word: 'CLOUD', taboo: ['Sky', 'White', 'Fluffy', 'Rain'], theme: 'nature', challenge: 'rhyme' },
+      { word: 'STARFISH', taboo: ['Ocean', 'Five', 'Sand', 'Shape'], theme: 'nature', challenge: null },
+      { word: 'CACTUS', taboo: ['Prickly', 'Desert', 'Green', 'Sharp'], theme: 'nature', challenge: 'questions' },
+      { word: 'FOREST', taboo: ['Trees', 'Woods', 'Animals', 'Leaves'], theme: 'nature', challenge: 'animalSounds' },
+      { word: 'LIGHTNING', taboo: ['Flash', 'Storm', 'Thunder', 'Bolt'], theme: 'nature', challenge: 'superFast' },
+
+      // --- ARTS & JOBS (16) ---
+      { word: 'FIREFIGHTER', taboo: ['Hose', 'Red', 'Truck', 'Save'], theme: 'arts', challenge: 'superFast' },
+      { word: 'DOCTOR', taboo: ['Sick', 'Hospital', 'Medicine', 'Checkup'], theme: 'arts', challenge: 'questions' },
+      { word: 'TEACHER', taboo: ['School', 'Class', 'Learn', 'Desk'], theme: 'arts', challenge: null },
+      { word: 'CHEF', taboo: ['Cook', 'Kitchen', 'Food', 'Hat'], theme: 'arts', challenge: 'rhyme' },
+      { word: 'MAGICIAN', taboo: ['Trick', 'Hat', 'Rabbit', 'Wand'], theme: 'arts', challenge: 'whisper' },
+      { word: 'DRUMMER', taboo: ['Beat', 'Sticks', 'Loud', 'Band'], theme: 'arts', challenge: 'sing' },
+      { word: 'PIANO', taboo: ['Keys', 'Black', 'White', 'Music'], theme: 'arts', challenge: null },
+      { word: 'CRAYON', taboo: ['Color', 'Draw', 'Wax', 'Box'], theme: 'arts', challenge: 'threeWords' },
+      { word: 'SCISSORS', taboo: ['Cut', 'Paper', 'Sharp', 'Craft'], theme: 'arts', challenge: 'noHands' },
+      { word: 'SCIENTIST', taboo: ['Lab', 'Experiment', 'Coat', 'Test'], theme: 'arts', challenge: 'robot' },
+      { word: 'PAINTER', taboo: ['Brush', 'Canvas', 'Art', 'Color'], theme: 'arts', challenge: 'eyesClosed' },
+      { word: 'VET', taboo: ['Animal', 'Doctor', 'Pet', 'Dog'], theme: 'arts', challenge: 'animalSounds' },
+      { word: 'POLICE OFFICER', taboo: ['Badge', 'Siren', 'Car', 'Law'], theme: 'arts', challenge: null },
+      { word: 'DANCER', taboo: ['Music', 'Move', 'Ballet', 'Stage'], theme: 'arts', challenge: 'slowMo' },
+      { word: 'FARMER', taboo: ['Tractor', 'Barn', 'Cows', 'Grow'], theme: 'arts', challenge: 'rhyme' },
+      { word: 'SINGER', taboo: ['Microphone', 'Song', 'Voice', 'Music'], theme: 'arts', challenge: 'oneWord' },
+
+      // --- PARTY & HOLIDAYS (16) ---
+      { word: 'HALLOWEEN', taboo: ['Candy', 'Costume', 'Pumpkin', 'Spooky'], theme: 'party', challenge: 'whisper' },
+      { word: 'FIREWORKS', taboo: ['Sky', 'Boom', 'Colors', 'Night'], theme: 'party', challenge: null },
+      { word: 'PRESENT', taboo: ['Gift', 'Wrap', 'Bow', 'Birthday'], theme: 'party', challenge: 'rhyme' },
+      { word: 'PINATA', taboo: ['Candy', 'Hit', 'Stick', 'Blindfold'], theme: 'party', challenge: 'noHands' },
+      { word: 'CLOWN', taboo: ['Circus', 'Red Nose', 'Funny', 'Shoes'], theme: 'party', challenge: null },
+      { word: 'SANTA CLAUS', taboo: ['Christmas', 'Sleigh', 'Beard', 'Red'], theme: 'party', challenge: 'sing' },
+      { word: 'PUMPKIN', taboo: ['Orange', 'Carve', 'Halloween', 'Pie'], theme: 'party', challenge: null },
+      { word: 'CONFETTI', taboo: ['Paper', 'Throw', 'Party', 'Colors'], theme: 'party', challenge: 'threeWords' },
+      { word: 'COSTUME', taboo: ['Dress Up', 'Mask', 'Halloween', 'Pretend'], theme: 'party', challenge: 'pirateVoice' },
+      { word: 'CANDLE', taboo: ['Blow', 'Cake', 'Flame', 'Wish'], theme: 'party', challenge: 'rhyme' },
+      { word: 'PARADE', taboo: ['March', 'Floats', 'Street', 'Band'], theme: 'party', challenge: 'slowMo' },
+      { word: 'THANKSGIVING', taboo: ['Turkey', 'Eat', 'Family', 'Pie'], theme: 'party', challenge: null },
+      { word: 'EASTER EGG', taboo: ['Hunt', 'Bunny', 'Basket', 'Hide'], theme: 'party', challenge: 'questions' },
+      { word: 'SLEEP OVER', taboo: ['Pajamas', 'Friends', 'Pillow', 'Night'], theme: 'party', challenge: null },
+      { word: 'MAGIC TRICK', taboo: ['Card', 'Disappear', 'Show', 'Surprise'], theme: 'party', challenge: 'oneWord' },
+      { word: 'BOUNCE HOUSE', taboo: ['Jump', 'Air', 'Party', 'Inflatable'], theme: 'party', challenge: 'bounceTalk' }
+    ];
+
+    // =========================================================
+    // 2. WEB AUDIO SOUND EFFECTS
+    // =========================================================
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      if (!state.soundOn) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (type === 'gotIt') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.08);
+        osc.frequency.setValueAtTime(783.99, now + 0.16);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        osc.start(now);
+        osc.stop(now + 0.33);
+      } else if (type === 'challenge') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.setValueAtTime(880, now + 0.09);
+        osc.frequency.setValueAtTime(1174.66, now + 0.18);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc.start(now);
+        osc.stop(now + 0.37);
+      } else if (type === 'taboo') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.linearRampToValueAtTime(110, now + 0.28);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.31);
+      } else if (type === 'skip') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(260, now + 0.12);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } else if (type === 'tick') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, now);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.start(now);
+        osc.stop(now + 0.06);
+      } else if (type === 'timeUp') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.setValueAtTime(349.23, now + 0.15);
+        osc.frequency.setValueAtTime(261.63, now + 0.3);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+        osc.start(now);
+        osc.stop(now + 0.56);
+      }
+    }
+
+    // =========================================================
+    // 3. GAME STATE
+    // =========================================================
+    const state = {
+      screen: 'setup',
+      teams: [
+        { name: 'Team Tigers', emoji: '🐯', score: 0 },
+        { name: 'Team Penguins', emoji: '🐧', score: 0 }
+      ],
+      roundDuration: 60,
+      roundsPerTeam: 3,
+      selectedTheme: 'all',
+      challengesEnabled: true,
+      soundOn: true,
+      showRules: false,
+      currentTeamIdx: 0,
+      currentRound: 1,
+      deck: [],
+      deckIdx: 0,
+      currentCard: null,
+      timeLeft: 60,
+      isPaused: false,
+      timerId: null,
+      turnHistory: [],
+      cardAnim: 'pop'
+    };
+
+    // =========================================================
+    // 4. GAME LOGIC
+    // =========================================================
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function buildDeck() {
+      let pool = CARDS.filter(c => state.selectedTheme === 'all' || c.theme === state.selectedTheme);
+      if (!state.challengesEnabled) {
+        pool = pool.map(c => ({ ...c, challenge: null }));
+      }
+      state.deck = shuffle(pool);
+      state.deckIdx = 0;
+    }
+
+    function drawCard(anim = 'pop') {
+      if (state.deckIdx >= state.deck.length) buildDeck();
+      state.currentCard = state.deck[state.deckIdx++];
+      state.cardAnim = anim;
+      if (state.currentCard.challenge) {
+        setTimeout(() => playSound('challenge'), 160);
+      }
+    }
+
+    function clearTimer() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function startMatch() {
+      getAudioCtx();
+      state.teams[0].score = 0;
+      state.teams[1].score = 0;
+      state.currentTeamIdx = 0;
+      state.currentRound = 1;
+      buildDeck();
+      state.screen = 'ready';
+      render();
+    }
+
+    function startTurn() {
+      getAudioCtx();
+      state.timeLeft = state.roundDuration;
+      state.isPaused = false;
+      state.turnHistory = [];
+      drawCard('pop');
+      state.screen = 'playing';
+      render();
+      startTimer();
+    }
+
+    function startTimer() {
+      clearTimer();
+      state.timerId = setInterval(() => {
+        if (state.isPaused) return;
+        state.timeLeft--;
+        if (state.timeLeft > 0 && state.timeLeft <= 5) playSound('tick');
+        if (state.timeLeft <= 0) {
+          state.timeLeft = 0;
+          clearTimer();
+          playSound('timeUp');
+          finishTurn();
+        } else {
+          updateTimerUI();
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      const timerText = document.getElementById('timer-text');
+      const timerBar = document.getElementById('timer-bar');
+      if (timerText) {
+        timerText.textContent = `${state.timeLeft}s`;
+        timerText.classList.toggle('animate-urgent', state.timeLeft <= 5);
+      }
+      if (timerBar) {
+        const pct = Math.max(0, (state.timeLeft / state.roundDuration) * 100);
+        timerBar.style.width = `${pct}%`;
+        timerBar.style.backgroundColor =
+          state.timeLeft <= 5 ? 'var(--error)' :
+          state.timeLeft <= 15 ? 'var(--warning)' : 'var(--primary)';
+      }
+    }
+
+    function handleCardAction(outcome) {
+      if (state.isPaused || state.screen !== 'playing') return;
+      const card = state.currentCard;
+      const isChallenge = Boolean(card.challenge);
+      let points = 0;
+      if (outcome === 'gotIt') {
+        points = isChallenge ? 2 : 1;
+        playSound('gotIt');
+      } else if (outcome === 'taboo') {
+        points = -1;
+        playSound('taboo');
+      } else {
+        points = 0;
+        playSound('skip');
+      }
+      state.turnHistory.push({ card, outcome, points });
+      drawCard(outcome === 'taboo' ? 'shake' : 'pop');
+      render();
+    }
+
+    function finishTurn() {
+      clearTimer();
+      const turnTotal = state.turnHistory.reduce((sum, item) => sum + item.points, 0);
+      state.teams[state.currentTeamIdx].score += turnTotal;
+      state.screen = 'summary';
+      render();
+    }
+
+    function cycleSummaryOutcome(idx) {
+      const item = state.turnHistory[idx];
+      if (!item) return;
+      const prevPoints = item.points;
+      const isChallenge = Boolean(item.card.challenge);
+      if (item.outcome === 'gotIt') {
+        item.outcome = 'skip';
+        item.points = 0;
+      } else if (item.outcome === 'skip') {
+        item.outcome = 'taboo';
+        item.points = -1;
+      } else {
+        item.outcome = 'gotIt';
+        item.points = isChallenge ? 2 : 1;
+      }
+      state.teams[state.currentTeamIdx].score += (item.points - prevPoints);
+      render();
+    }
+
+    function nextTurn() {
+      if (state.currentTeamIdx === 0) {
+        state.currentTeamIdx = 1;
+      } else {
+        state.currentTeamIdx = 0;
+        state.currentRound++;
+      }
+      if (state.currentRound > state.roundsPerTeam) {
+        state.screen = 'gameover';
+        render();
+        launchConfetti();
+      } else {
+        state.screen = 'ready';
+        render();
+      }
+    }
+
+    function togglePause() {
+      state.isPaused = !state.isPaused;
+      render();
+    }
+
+    // =========================================================
+    // 5. CONFETTI
+    // =========================================================
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      canvas.classList.remove('hidden');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#2563eb', '#16a34a', '#f59e0b', '#ec4899', '#8b5cf6', '#ef4444'];
+      const pieces = Array.from({ length: 90 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * -canvas.height,
+        w: 8 + Math.random() * 6,
+        h: 6 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vy: 2.5 + Math.random() * 3.5,
+        vx: (Math.random() - 0.5) * 2.5,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.15
+      }));
+      let frames = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vRot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        frames++;
+        if (frames < 180) requestAnimationFrame(draw);
+        else canvas.classList.add('hidden');
+      }
+      requestAnimationFrame(draw);
+    }
+
+    // =========================================================
+    // 6. RENDERING
+    // =========================================================
+    function render() {
+      const app = document.getElementById('app');
+      if (state.screen === 'setup') {
+        app.innerHTML = renderSetup();
+        attachSetupListeners();
+      } else if (state.screen === 'ready') {
+        app.innerHTML = renderReady();
+      } else if (state.screen === 'playing') {
+        app.innerHTML = renderPlaying();
+        updateTimerUI();
+      } else if (state.screen === 'summary') {
+        app.innerHTML = renderSummary();
+      } else if (state.screen === 'gameover') {
+        app.innerHTML = renderGameOver();
+      }
+    }
+
+    function renderSetup() {
+      return `
+        <div class="stack animate-pop">
+          <div class="between">
+            <div>
+              <h1 style="margin:0;font-size:22px;font-weight:900;letter-spacing:-0.02em;">🎯 Critter &amp; Wonder Taboo</h1>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">Ages 6+ • Full-Screen Party Game</div>
+            </div>
+            <button class="btn-ghost" onclick="state.soundOn=!state.soundOn;render();">
+              ${state.soundOn ? '🔊 Sound' : '🔇 Muted'}
+            </button>
+          </div>
+
+          <div class="panel" style="padding:0;overflow:hidden;">
+            <button onclick="state.showRules=!state.showRules;render();" class="between" style="width:100%;padding:14px 16px;font-size:17px;font-weight:900;">
+              <span>📖 How to Play</span>
+              <span style="font-size:14px;color:var(--muted);">${state.showRules ? 'Hide ▲' : 'Show ▼'}</span>
+            </button>
+            ${state.showRules ? `
+              <div style="padding:14px 16px;border-top:1px solid var(--card-border);font-size:15px;color:var(--muted);line-height:1.5;">
+                <p style="margin:0 0 8px;">1. <strong>Give clues</strong> so your team guesses the big word—WITHOUT saying any red <strong>Taboo Words</strong>!</p>
+                <p style="margin:0 0 8px;">2. <strong>⚡ Special Challenge Cards</strong> (like <em>Rhyme Time!</em> or <em>Robot Voice!</em>) glow gold and are worth <strong>+2 points</strong>!</p>
+                <p style="margin:0;">3. Tap <strong>Got It!</strong> for points, <strong>Skip</strong> to pass, or <strong>Oops!</strong> (-1 pt) if you say a Taboo word.</p>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="panel stack" style="gap:10px;">
+            <div class="label-caps">Teams</div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:28px;">${state.teams[0].emoji}</span>
+              <input id="team0-input" class="team-input" type="text" maxlength="18" value="${escapeHtml(state.teams[0].name)}" />
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:28px;">${state.teams[1].emoji}</span>
+              <input id="team1-input" class="team-input" type="text" maxlength="18" value="${escapeHtml(state.teams[1].name)}" />
+            </div>
+          </div>
+
+          <div class="panel stack" style="gap:10px;">
+            <div class="label-caps">Choose a Theme</div>
+            <div class="grid-2">
+              ${Object.values(THEMES).map(t => `
+                <button onclick="state.selectedTheme='${t.id}';render();"
+                  class="chip ${state.selectedTheme === t.id ? 'active' : ''} ${t.id === 'all' ? 'col-span-2' : ''}">
+                  <span style="font-size:20px;">${t.emoji}</span>
+                  <span>${t.label}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="panel stack" style="gap:14px;">
+            <div class="between">
+              <span class="label-caps">Timer</span>
+              <div style="display:flex;gap:6px;">
+                ${[45, 60, 90].map(sec => `
+                  <button onclick="state.roundDuration=${sec};render();" class="seg-btn ${state.roundDuration === sec ? 'active' : ''}">${sec}s</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="between">
+              <span class="label-caps">Rounds / Team</span>
+              <div style="display:flex;gap:6px;">
+                ${[2, 3, 4].map(r => `
+                  <button onclick="state.roundsPerTeam=${r};render();" class="seg-btn ${state.roundsPerTeam === r ? 'active' : ''}">${r}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="between" style="padding-top:12px;border-top:1px solid var(--card-border);">
+              <div>
+                <div style="font-size:16px;font-weight:900;">⚡ Special Challenge Cards</div>
+                <div style="font-size:14px;color:var(--muted);">Worth +2 points each!</div>
+              </div>
+              <button onclick="state.challengesEnabled=!state.challengesEnabled;render();"
+                style="padding:8px 16px;border-radius:999px;font-size:14px;font-weight:900;background:${state.challengesEnabled ? 'var(--success)' : 'var(--secondary)'};color:${state.challengesEnabled ? '#fff' : 'var(--muted)'};">
+                ${state.challengesEnabled ? 'ON' : 'OFF'}
+              </button>
+            </div>
+          </div>
+
+          <div class="panel stack" style="gap:10px;">
+            <div class="between">
+              <div class="label-caps">⚡ Special Actions (+2 pts each)</div>
+              <span style="font-size:13px;font-weight:800;color:var(--muted);">${Object.keys(CHALLENGES).length} total</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${Object.values(CHALLENGES).map(c => `
+                <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--gold-bg);border:1px solid var(--gold-border);">
+                  <span style="font-size:26px;line-height:1;flex-shrink:0;">${c.emoji}</span>
+                  <div style="min-width:0;">
+                    <div style="font-size:15px;font-weight:900;color:var(--gold-text);">${c.title}</div>
+                    <div style="font-size:14px;font-weight:700;color:var(--fg);line-height:1.3;">${c.rule}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <button onclick="startMatch()" class="btn-primary">Start Game! 🚀</button>
+        </div>
+      `;
+    }
+
+    function attachSetupListeners() {
+      const t0 = document.getElementById('team0-input');
+      const t1 = document.getElementById('team1-input');
+      if (t0) t0.addEventListener('input', e => { state.teams[0].name = e.target.value || 'Team 1'; });
+      if (t1) t1.addEventListener('input', e => { state.teams[1].name = e.target.value || 'Team 2'; });
+    }
+
+    function renderReady() {
+      const team = state.teams[state.currentTeamIdx];
+      return `
+        <div class="flex-1 between" style="flex-direction:column;align-items:stretch;padding:8px 0;" class="animate-pop">
+          <div class="grid-2">
+            ${state.teams.map((t, idx) => `
+              <div class="panel between" style="padding:14px;${idx === state.currentTeamIdx ? 'border-color:var(--primary);box-shadow:0 0 0 2px rgba(37,99,235,0.2);' : 'opacity:0.75;'}">
+                <span class="truncate" style="font-size:16px;font-weight:900;">${t.emoji} ${escapeHtml(t.name)}</span>
+                <span class="tabular-nums" style="font-size:24px;font-weight:900;">${t.score}</span>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="panel" style="text-align:center;padding:28px 20px;border-radius:26px;">
+            <div style="display:inline-block;padding:6px 14px;border-radius:999px;background:var(--bg);border:1px solid var(--card-border);font-size:14px;font-weight:900;color:var(--muted);">
+              Round ${state.currentRound} of ${state.roundsPerTeam}
+            </div>
+            <div style="font-size:64px;margin:14px 0 8px;">${team.emoji}</div>
+            <h2 style="margin:0;font-size:26px;font-weight:900;">${escapeHtml(team.name)}'s Turn!</h2>
+            <p style="margin:8px 0 18px;font-size:17px;color:var(--muted);">
+              Pass the phone to the <strong>Clue Giver</strong>.
+            </p>
+            <div style="padding:14px;border-radius:14px;background:var(--bg);border:1px solid var(--card-border);font-size:15px;font-weight:700;color:var(--muted);">
+              🙈 Keep the screen hidden from your teammates! You have <strong>${state.roundDuration} seconds</strong>.
+            </div>
+          </div>
+
+          <div class="stack" style="gap:8px;">
+            <button onclick="startTurn()" class="btn-primary">Start Round! ⏱️</button>
+            <button onclick="state.screen='setup';render();" style="padding:12px;font-size:15px;font-weight:800;color:var(--muted);">← Back to Setup</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPlaying() {
+      const team = state.teams[state.currentTeamIdx];
+      const card = state.currentCard;
+      const themeInfo = THEMES[card.theme] || THEMES.all;
+      const challenge = card.challenge ? CHALLENGES[card.challenge] : null;
+      const turnPts = state.turnHistory.reduce((s, i) => s + i.points, 0);
+
+      return `
+        <div class="flex-1" style="justify-content:space-between;gap:12px;">
+          <!-- Top Bar -->
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="between">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                <span style="font-size:24px;">${team.emoji}</span>
+                <span class="truncate" style="font-size:17px;font-weight:900;">${escapeHtml(team.name)}</span>
+                <span class="tabular-nums" style="padding:4px 10px;border-radius:999px;background:var(--card);border:1px solid var(--card-border);font-size:15px;font-weight:900;">
+                  ${turnPts >= 0 ? '+' : ''}${turnPts}
+                </span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button onclick="togglePause()" class="btn-ghost" style="padding:8px 12px;font-size:14px;">
+                  ${state.isPaused ? '▶ Resume' : '⏸ Pause'}
+                </button>
+                <div id="timer-text" class="tabular-nums" style="font-size:28px;font-weight:900;min-width:54px;text-align:right;">
+                  ${state.timeLeft}s
+                </div>
+              </div>
+            </div>
+            <div class="timer-track">
+              <div id="timer-bar" class="timer-fill" style="width:100%;background-color:var(--primary);"></div>
+            </div>
+          </div>
+
+          <!-- Main Card -->
+          ${state.isPaused ? `
+            <div class="panel flex-1" style="align-items:center;justify-content:center;text-align:center;gap:14px;border-radius:26px;">
+              <div style="font-size:56px;">⏸️</div>
+              <div style="font-size:26px;font-weight:900;">Game Paused</div>
+              <div style="font-size:16px;color:var(--muted);">Word is hidden so nobody peeks!</div>
+              <button onclick="togglePause()" class="btn-primary" style="width:auto;padding:14px 28px;margin-top:6px;">Resume Round</button>
+            </div>
+          ` : `
+            <div style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+              <div class="play-card ${challenge ? 'is-challenge challenge-glow' : ''} ${state.cardAnim === 'shake' ? 'animate-shake' : 'animate-pop'}">
+                ${challenge ? `
+                  <div class="challenge-ribbon">
+                    <span>⚡ SPECIAL CHALLENGE</span>
+                    <span>★ +2 POINTS ★</span>
+                  </div>
+                ` : ''}
+
+                <div class="card-body">
+                  <div class="between" style="font-size:15px;font-weight:800;color:var(--muted);">
+                    <span>${themeInfo.emoji} ${themeInfo.label}</span>
+                    <span style="padding:4px 12px;border-radius:999px;background:var(--bg);border:1px solid var(--card-border);">
+                      Worth ${challenge ? '+2 pts' : '+1 pt'}
+                    </span>
+                  </div>
+
+                  ${challenge ? `
+                    <div class="challenge-callout">
+                      <div class="challenge-icon">${challenge.emoji}</div>
+                      <div>
+                        <div class="challenge-title">${challenge.title}</div>
+                        <div class="challenge-rule">${challenge.rule}</div>
+                      </div>
+                    </div>
+                  ` : ''}
+
+                  <div class="target-box">
+                    <div class="label-caps" style="margin-bottom:4px;">Guess This Word</div>
+                    <div class="target-word">${card.word}</div>
+                  </div>
+
+                  <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="label-caps" style="color:var(--error);text-align:center;">🚫 Don't Say These Words!</div>
+                    <div class="grid-2">
+                      ${card.taboo.map(w => `<div class="taboo-pill">${w}</div>`).join('')}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `}
+
+          <!-- Bottom Action Buttons -->
+          <div class="grid-3">
+            <button onclick="handleCardAction('taboo')" ${state.isPaused ? 'disabled' : ''} class="action-btn btn-oops">
+              <span style="font-size:24px;">🚨</span>
+              <span>Oops! (-1)</span>
+            </button>
+            <button onclick="handleCardAction('skip')" ${state.isPaused ? 'disabled' : ''} class="action-btn btn-skip">
+              <span style="font-size:24px;">⏭️</span>
+              <span>Skip</span>
+            </button>
+            <button onclick="handleCardAction('gotIt')" ${state.isPaused ? 'disabled' : ''} class="action-btn btn-gotit ${challenge ? 'bonus' : ''}">
+              <span style="font-size:24px;">${challenge ? '⚡' : '✅'}</span>
+              <span>Got It! (+${challenge ? 2 : 1})</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSummary() {
+      const team = state.teams[state.currentTeamIdx];
+      const turnPts = state.turnHistory.reduce((s, i) => s + i.points, 0);
+      const isLastTurn = state.currentTeamIdx === 1 && state.currentRound >= state.roundsPerTeam;
+
+      return `
+        <div class="flex-1 animate-pop" style="justify-content:space-between;gap:14px;">
+          <div class="stack" style="gap:12px;">
+            <div style="text-align:center;">
+              <div style="font-size:44px;">⏰</div>
+              <h2 style="margin:4px 0;font-size:25px;font-weight:900;">Time's Up, ${escapeHtml(team.name)}!</h2>
+              <div style="font-size:18px;font-weight:900;color:${turnPts >= 0 ? 'var(--success)' : 'var(--error)'};">
+                Round Score: ${turnPts >= 0 ? '+' : ''}${turnPts} points
+              </div>
+            </div>
+
+            <div class="grid-2">
+              ${state.teams.map(t => `
+                <div class="panel between" style="padding:14px;">
+                  <span class="truncate" style="font-size:16px;font-weight:900;">${t.emoji} ${escapeHtml(t.name)}</span>
+                  <span class="tabular-nums" style="font-size:24px;font-weight:900;">${t.score}</span>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="panel stack" style="gap:8px;">
+              <div class="between">
+                <span class="label-caps">Cards This Turn</span>
+                <span style="font-size:14px;font-weight:700;color:var(--muted);">Tap to fix</span>
+              </div>
+              ${state.turnHistory.length === 0 ? `
+                <div style="text-align:center;padding:18px;font-size:15px;color:var(--muted);">No cards were scored this turn.</div>
+              ` : `
+                <div style="display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto;">
+                  ${state.turnHistory.map((item, idx) => {
+                    let badge = '⏭️ Skip';
+                    let bg = 'var(--secondary)';
+                    let fg = 'var(--secondary-fg)';
+                    if (item.outcome === 'gotIt') {
+                      badge = `✅ +${item.points}`;
+                      bg = 'rgba(22,163,74,0.15)';
+                      fg = 'var(--success)';
+                    } else if (item.outcome === 'taboo') {
+                      badge = '🚨 -1';
+                      bg = 'var(--error-soft)';
+                      fg = 'var(--error)';
+                    }
+                    return `
+                      <button onclick="cycleSummaryOutcome(${idx})" class="between" style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--card-border);background:var(--bg);text-align:left;">
+                        <div style="min-width:0;">
+                          <div class="truncate" style="font-size:17px;font-weight:900;">${item.card.word}</div>
+                          ${item.card.challenge ? `<div style="font-size:13px;font-weight:800;color:var(--warning);">${CHALLENGES[item.card.challenge].emoji} ${CHALLENGES[item.card.challenge].title}</div>` : ''}
+                        </div>
+                        <span style="padding:6px 12px;border-radius:10px;font-size:14px;font-weight:900;background:${bg};color:${fg};flex-shrink:0;">${badge}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+
+          <button onclick="nextTurn()" class="btn-primary">
+            ${isLastTurn ? 'See Final Winner! 🏆' : "Next Team's Turn →"}
+          </button>
+        </div>
+      `;
+    }
+
+    function renderGameOver() {
+      const t0 = state.teams[0];
+      const t1 = state.teams[1];
+      let headline = "It's a Tie! 🤝";
+      let winnerEmoji = '🎉';
+      if (t0.score > t1.score) {
+        headline = `${escapeHtml(t0.name)} Wins!`;
+        winnerEmoji = t0.emoji;
+      } else if (t1.score > t0.score) {
+        headline = `${escapeHtml(t1.name)} Wins!`;
+        winnerEmoji = t1.emoji;
+      }
+
+      return `
+        <div class="flex-1 animate-pop" style="justify-content:center;gap:20px;">
+          <div class="panel" style="text-align:center;padding:28px 20px;border-radius:26px;">
+            <div style="font-size:68px;line-height:1;">${winnerEmoji}</div>
+            <div class="label-caps" style="margin-top:12px;">Game Over</div>
+            <h2 style="margin:6px 0 18px;font-size:30px;font-weight:900;">${headline}</h2>
+            <div class="grid-2">
+              ${state.teams.map(t => `
+                <div style="padding:16px;border-radius:16px;border:1px solid var(--card-border);background:var(--bg);">
+                  <div style="font-size:32px;">${t.emoji}</div>
+                  <div class="truncate" style="font-size:16px;font-weight:900;margin-top:4px;">${escapeHtml(t.name)}</div>
+                  <div class="tabular-nums" style="font-size:38px;font-weight:900;margin-top:4px;">${t.score}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="stack" style="gap:10px;">
+            <button onclick="startMatch()" class="btn-primary">Play Again! 🔄</button>
+            <button onclick="state.screen='setup';render();" class="btn-ghost" style="width:100%;padding:14px;font-size:14px;">Change Settings ⚙️</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    render();
+  </script>
+</body>
+</html>
