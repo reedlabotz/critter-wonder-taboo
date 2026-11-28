@@ -380,6 +380,7 @@
     // =========================================================
     // 1. DECK DATA (Ages 6+, Fun Themes + Extra Challenges)
     // =========================================================
+    const APP_VERSION = 'v6';
     const THEMES = {
       all: { id: 'all', label: 'All Decks (240 Cards)', emoji: '🎲' },
       animals: { id: 'animals', label: 'Wild Animals', emoji: '🦁' },
@@ -991,7 +992,7 @@
           <div class="between">
             <div>
               <h1 style="margin:0;font-size:22px;font-weight:900;letter-spacing:-0.02em;">🎯 Critter &amp; Wonder Taboo</h1>
-              <div style="font-size:12px;color:var(--muted);margin-top:2px;">Ages 6+ • Full-Screen Party Game</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">Ages 6+ • Party Game • <strong>${APP_VERSION}</strong></div>
             </div>
             <button class="btn-ghost" onclick="state.soundOn=!state.soundOn;render();">
               ${state.soundOn ? '🔊 Sound' : '🔇 Muted'}
