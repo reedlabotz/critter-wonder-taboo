@@ -389,7 +389,7 @@
     // =========================================================
     // 1. DECK DATA (Ages 6+, Fun Themes + Extra Challenges)
     // =========================================================
-    const APP_VERSION = 'v7';
+    const APP_VERSION = 'v8';
     const THEMES = {
       all: { id: 'all', label: 'All Decks (240 Cards)', emoji: '🎲' },
       animals: { id: 'animals', label: 'Wild Animals', emoji: '🦁' },
@@ -808,10 +808,31 @@
       }
     }
 
+    const TEAM_PRESETS = [
+      { name: 'Team Tigers', emoji: '🐯' },
+      { name: 'Team Penguins', emoji: '🐧' },
+      { name: 'Team Lions', emoji: '🦁' },
+      { name: 'Team Pandas', emoji: '🐼' },
+      { name: 'Team Foxes', emoji: '🦊' },
+      { name: 'Team Frogs', emoji: '🐸' }
+    ];
+
+    function addTeam() {
+      if (state.teams.length >= TEAM_PRESETS.length) return;
+      const preset = TEAM_PRESETS[state.teams.length];
+      state.teams.push({ name: preset.name, emoji: preset.emoji, score: 0 });
+      render();
+    }
+
+    function removeTeam(idx) {
+      if (state.teams.length <= 2) return;
+      state.teams.splice(idx, 1);
+      render();
+    }
+
     function startMatch() {
       getAudioCtx();
-      state.teams[0].score = 0;
-      state.teams[1].score = 0;
+      state.teams.forEach(t => { t.score = 0; });
       state.currentTeamIdx = 0;
       state.currentRound = 1;
       buildDeck();
@@ -911,9 +932,8 @@
     }
 
     function nextTurn() {
-      if (state.currentTeamIdx === 0) {
-        state.currentTeamIdx = 1;
-      } else {
+      state.currentTeamIdx++;
+      if (state.currentTeamIdx >= state.teams.length) {
         state.currentTeamIdx = 0;
         state.currentRound++;
       }
@@ -1023,15 +1043,21 @@
           </div>
 
           <div class="panel stack" style="gap:10px;">
-            <div class="label-caps">Teams</div>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span style="font-size:28px;">${state.teams[0].emoji}</span>
-              <input id="team0-input" class="team-input" type="text" maxlength="18" value="${escapeHtml(state.teams[0].name)}" />
+            <div class="between">
+              <div class="label-caps">Teams (${state.teams.length})</div>
+              ${state.teams.length < TEAM_PRESETS.length ? `
+                <button onclick="addTeam()" class="seg-btn" style="padding:6px 12px;font-size:13px;">+ Add Team</button>
+              ` : ''}
             </div>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span style="font-size:28px;">${state.teams[1].emoji}</span>
-              <input id="team1-input" class="team-input" type="text" maxlength="18" value="${escapeHtml(state.teams[1].name)}" />
-            </div>
+            ${state.teams.map((t, idx) => `
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-size:28px;">${t.emoji}</span>
+                <input id="team-${idx}-input" class="team-input" type="text" maxlength="18" value="${escapeHtml(t.name)}" />
+                ${state.teams.length > 2 ? `
+                  <button onclick="removeTeam(${idx})" aria-label="Remove team" class="btn-ghost" style="padding:10px 12px;color:var(--muted);">✕</button>
+                ` : ''}
+              </div>
+            `).join('')}
           </div>
 
           <div class="panel stack" style="gap:10px;">
@@ -1102,10 +1128,14 @@
     }
 
     function attachSetupListeners() {
-      const t0 = document.getElementById('team0-input');
-      const t1 = document.getElementById('team1-input');
-      if (t0) t0.addEventListener('input', e => { state.teams[0].name = e.target.value || 'Team 1'; });
-      if (t1) t1.addEventListener('input', e => { state.teams[1].name = e.target.value || 'Team 2'; });
+      state.teams.forEach((t, idx) => {
+        const input = document.getElementById(`team-${idx}-input`);
+        if (input) {
+          input.addEventListener('input', e => {
+            state.teams[idx].name = e.target.value || `Team ${idx + 1}`;
+          });
+        }
+      });
     }
 
     function renderReady() {
@@ -1237,7 +1267,7 @@
     function renderSummary() {
       const team = state.teams[state.currentTeamIdx];
       const turnPts = state.turnHistory.reduce((s, i) => s + i.points, 0);
-      const isLastTurn = state.currentTeamIdx === 1 && state.currentRound >= state.roundsPerTeam;
+      const isLastTurn = state.currentTeamIdx === state.teams.length - 1 && state.currentRound >= state.roundsPerTeam;
 
       return `
         <div class="flex-1 animate-pop" style="justify-content:space-between;gap:14px;">
@@ -1304,16 +1334,15 @@
     }
 
     function renderGameOver() {
-      const t0 = state.teams[0];
-      const t1 = state.teams[1];
+      const maxScore = Math.max(...state.teams.map(t => t.score));
+      const winners = state.teams.filter(t => t.score === maxScore);
       let headline = "It's a Tie! 🤝";
       let winnerEmoji = '🎉';
-      if (t0.score > t1.score) {
-        headline = `${escapeHtml(t0.name)} Wins!`;
-        winnerEmoji = t0.emoji;
-      } else if (t1.score > t0.score) {
-        headline = `${escapeHtml(t1.name)} Wins!`;
-        winnerEmoji = t1.emoji;
+      if (winners.length === 1) {
+        headline = `${escapeHtml(winners[0].name)} Wins!`;
+        winnerEmoji = winners[0].emoji;
+      } else if (winners.length < state.teams.length) {
+        headline = `Tie: ${winners.map(w => escapeHtml(w.name)).join(' & ')}!`;
       }
 
       return `
