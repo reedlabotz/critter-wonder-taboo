@@ -373,14 +373,23 @@
     // Register Service Worker for offline PWA support
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+          .then((reg) => reg.update().catch(() => {}))
+          .catch(() => {});
+        let reloaded = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!reloaded) {
+            reloaded = true;
+            window.location.reload();
+          }
+        });
       });
     }
 
     // =========================================================
     // 1. DECK DATA (Ages 6+, Fun Themes + Extra Challenges)
     // =========================================================
-    const APP_VERSION = 'v6';
+    const APP_VERSION = 'v7';
     const THEMES = {
       all: { id: 'all', label: 'All Decks (240 Cards)', emoji: '🎲' },
       animals: { id: 'animals', label: 'Wild Animals', emoji: '🦁' },
