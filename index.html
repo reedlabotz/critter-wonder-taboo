@@ -251,53 +251,39 @@
     .play-card {
       background: var(--card);
       border: 2px solid var(--card-border);
-      border-radius: 26px;
+      border-radius: 24px;
       overflow: hidden;
-      box-shadow: 0 10px 25px -8px rgba(15, 23, 42, 0.12);
+      box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.12);
     }
 
     .play-card.is-challenge {
       border: 3px solid var(--gold-border);
     }
 
-    .challenge-ribbon {
-      background: linear-gradient(90deg, #f59e0b, #d97706);
-      color: #ffffff;
-      padding: 10px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 14px;
-      font-weight: 900;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-    }
-
-    .challenge-callout {
+    .challenge-banner {
       background: var(--gold-bg);
-      border: 2px solid var(--gold-border);
-      border-radius: 18px;
-      padding: 12px 14px;
+      border-bottom: 2px solid var(--gold-border);
+      padding: 12px 16px;
       display: flex;
       align-items: center;
       gap: 12px;
     }
 
     .challenge-icon {
-      font-size: 38px;
+      font-size: 30px;
       line-height: 1;
       flex-shrink: 0;
     }
 
     .challenge-title {
-      font-size: 19px;
+      font-size: 16px;
       font-weight: 900;
       color: var(--gold-text);
-      letter-spacing: 0.01em;
+      letter-spacing: 0.02em;
     }
 
     .challenge-rule {
-      font-size: 16px;
+      font-size: 14px;
       font-weight: 700;
       color: var(--fg);
       margin-top: 2px;
@@ -305,37 +291,43 @@
     }
 
     .card-body {
-      padding: 16px;
+      padding: 20px 18px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 16px;
     }
 
     .target-box {
-      padding: 14px 6px;
+      padding: 8px 4px 16px;
       text-align: center;
-      border-top: 1px solid var(--card-border);
-      border-bottom: 1px solid var(--card-border);
+      border-bottom: 2px solid var(--card-border);
     }
 
     .target-word {
-      font-size: clamp(38px, 11vw, 52px);
+      font-size: clamp(34px, 10vw, 48px);
       font-weight: 900;
       letter-spacing: -0.02em;
-      line-height: 1.06;
+      line-height: 1.1;
       word-break: break-word;
+      color: var(--fg);
+    }
+
+    .taboo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
     .taboo-pill {
-      padding: 12px 8px;
-      border-radius: 14px;
+      padding: 11px 14px;
+      border-radius: 12px;
       background: var(--error-soft);
-      border: 2px solid var(--error-border);
-      color: var(--error);
+      border: 1px solid var(--error-border);
+      color: var(--fg);
       text-align: center;
-      font-size: clamp(17px, 4.8vw, 22px);
-      font-weight: 900;
-      line-height: 1.15;
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.2;
     }
 
     /* Action Bar */
@@ -1050,7 +1042,6 @@
     function renderPlaying() {
       const team = state.teams[state.currentTeamIdx];
       const card = state.currentCard;
-      const themeInfo = THEMES[card.theme] || THEMES.all;
       const challenge = card.challenge ? CHALLENGES[card.challenge] : null;
       const turnPts = state.turnHistory.reduce((s, i) => s + i.points, 0);
 
@@ -1060,17 +1051,17 @@
           <div style="display:flex;flex-direction:column;gap:8px;">
             <div class="between">
               <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-                <span style="font-size:24px;">${team.emoji}</span>
-                <span class="truncate" style="font-size:17px;font-weight:900;">${escapeHtml(team.name)}</span>
-                <span class="tabular-nums" style="padding:4px 10px;border-radius:999px;background:var(--card);border:1px solid var(--card-border);font-size:15px;font-weight:900;">
+                <span style="font-size:22px;">${team.emoji}</span>
+                <span class="truncate" style="font-size:16px;font-weight:800;">${escapeHtml(team.name)}</span>
+                <span class="tabular-nums" style="padding:3px 10px;border-radius:999px;background:var(--card);border:1px solid var(--card-border);font-size:14px;font-weight:900;">
                   ${turnPts >= 0 ? '+' : ''}${turnPts}
                 </span>
               </div>
               <div style="display:flex;align-items:center;gap:8px;">
                 <button onclick="togglePause()" class="btn-ghost" style="padding:8px 12px;font-size:14px;">
-                  ${state.isPaused ? '▶ Resume' : '⏸ Pause'}
+                  ${state.isPaused ? '▶' : '⏸'}
                 </button>
-                <div id="timer-text" class="tabular-nums" style="font-size:28px;font-weight:900;min-width:54px;text-align:right;">
+                <div id="timer-text" class="tabular-nums" style="font-size:26px;font-weight:900;min-width:48px;text-align:right;">
                   ${state.timeLeft}s
                 </div>
               </div>
@@ -1082,48 +1073,36 @@
 
           <!-- Main Card -->
           ${state.isPaused ? `
-            <div class="panel flex-1" style="align-items:center;justify-content:center;text-align:center;gap:14px;border-radius:26px;">
-              <div style="font-size:56px;">⏸️</div>
-              <div style="font-size:26px;font-weight:900;">Game Paused</div>
-              <div style="font-size:16px;color:var(--muted);">Word is hidden so nobody peeks!</div>
-              <button onclick="togglePause()" class="btn-primary" style="width:auto;padding:14px 28px;margin-top:6px;">Resume Round</button>
+            <div class="panel flex-1" style="align-items:center;justify-content:center;text-align:center;gap:14px;border-radius:24px;">
+              <div style="font-size:52px;">⏸️</div>
+              <div style="font-size:24px;font-weight:900;">Paused</div>
+              <div style="font-size:16px;color:var(--muted);">Word hidden so nobody peeks</div>
+              <button onclick="togglePause()" class="btn-primary" style="width:auto;padding:14px 28px;margin-top:6px;">Resume</button>
             </div>
           ` : `
             <div style="flex:1;display:flex;flex-direction:column;justify-content:center;">
-              <div class="play-card ${challenge ? 'is-challenge challenge-glow' : ''} ${state.cardAnim === 'shake' ? 'animate-shake' : 'animate-pop'}">
+              <div class="play-card ${challenge ? 'is-challenge' : ''} ${state.cardAnim === 'shake' ? 'animate-shake' : 'animate-pop'}">
                 ${challenge ? `
-                  <div class="challenge-ribbon">
-                    <span>⚡ SPECIAL CHALLENGE</span>
-                    <span>★ +2 POINTS ★</span>
+                  <div class="challenge-banner">
+                    <div class="challenge-icon">${challenge.emoji}</div>
+                    <div style="flex:1;min-width:0;">
+                      <div class="between">
+                        <span class="challenge-title">${challenge.title}</span>
+                        <span style="font-size:13px;font-weight:900;color:var(--gold-text);">+2 PTS</span>
+                      </div>
+                      <div class="challenge-rule">${challenge.rule}</div>
+                    </div>
                   </div>
                 ` : ''}
 
                 <div class="card-body">
-                  <div class="between" style="font-size:15px;font-weight:800;color:var(--muted);">
-                    <span>${themeInfo.emoji} ${themeInfo.label}</span>
-                    <span style="padding:4px 12px;border-radius:999px;background:var(--bg);border:1px solid var(--card-border);">
-                      Worth ${challenge ? '+2 pts' : '+1 pt'}
-                    </span>
-                  </div>
-
-                  ${challenge ? `
-                    <div class="challenge-callout">
-                      <div class="challenge-icon">${challenge.emoji}</div>
-                      <div>
-                        <div class="challenge-title">${challenge.title}</div>
-                        <div class="challenge-rule">${challenge.rule}</div>
-                      </div>
-                    </div>
-                  ` : ''}
-
                   <div class="target-box">
-                    <div class="label-caps" style="margin-bottom:4px;">Guess This Word</div>
                     <div class="target-word">${card.word}</div>
                   </div>
 
                   <div style="display:flex;flex-direction:column;gap:8px;">
-                    <div class="label-caps" style="color:var(--error);text-align:center;">🚫 Don't Say These Words!</div>
-                    <div class="grid-2">
+                    <div class="label-caps" style="color:var(--error);text-align:center;">Don't Say</div>
+                    <div class="taboo-list">
                       ${card.taboo.map(w => `<div class="taboo-pill">${w}</div>`).join('')}
                     </div>
                   </div>
@@ -1135,16 +1114,16 @@
           <!-- Bottom Action Buttons -->
           <div class="grid-3">
             <button onclick="handleCardAction('taboo')" ${state.isPaused ? 'disabled' : ''} class="action-btn btn-oops">
-              <span style="font-size:24px;">🚨</span>
-              <span>Oops! (-1)</span>
+              <span style="font-size:22px;">🚨</span>
+              <span>Oops! -1</span>
             </button>
             <button onclick="handleCardAction('skip')" ${state.isPaused ? 'disabled' : ''} class="action-btn btn-skip">
-              <span style="font-size:24px;">⏭️</span>
+              <span style="font-size:22px;">⏭️</span>
               <span>Skip</span>
             </button>
             <button onclick="handleCardAction('gotIt')" ${state.isPaused ? 'disabled' : ''} class="action-btn btn-gotit ${challenge ? 'bonus' : ''}">
-              <span style="font-size:24px;">${challenge ? '⚡' : '✅'}</span>
-              <span>Got It! (+${challenge ? 2 : 1})</span>
+              <span style="font-size:22px;">${challenge ? '⚡' : '✅'}</span>
+              <span>Got It! +${challenge ? 2 : 1}</span>
             </button>
           </div>
         </div>
