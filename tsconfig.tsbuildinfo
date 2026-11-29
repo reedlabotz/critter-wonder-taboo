@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/main.tsx","./src/types.ts","./src/components/GameOverScreen.tsx","./src/components/PlayScreen.tsx","./src/components/ReadyScreen.tsx","./src/components/SetupScreen.tsx","./src/components/SummaryScreen.tsx","./src/data/cards.ts","./src/utils/audio.ts","./src/utils/confetti.ts","./src/utils/deck.ts"],"version":"5.9.3"}
