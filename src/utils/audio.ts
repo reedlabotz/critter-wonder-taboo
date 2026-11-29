@@ -1,4 +1,4 @@
-export type SoundType = 'gotIt' | 'taboo' | 'skip' | 'tick' | 'timeUp';
+export type SoundType = 'gotIt' | 'taboo' | 'skip' | 'tick' | 'timeUp' | 'boop' | 'undo';
 
 let audioCtx: AudioContext | null = null;
 
@@ -44,6 +44,22 @@ export function playSound(type: SoundType, enabled: boolean): void {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
     osc.start(now);
     osc.stop(now + 0.31);
+  } else if (type === 'boop') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(260, now + 0.18);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    osc.start(now);
+    osc.stop(now + 0.23);
+  } else if (type === 'undo') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(440, now);
+    osc.frequency.setValueAtTime(660, now + 0.08);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    osc.start(now);
+    osc.stop(now + 0.23);
   } else if (type === 'skip') {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(420, now);

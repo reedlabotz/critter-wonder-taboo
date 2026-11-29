@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import { APP_VERSION, TEAM_PRESETS, THEMES } from '../data/cards';
-import type { Team, ThemeId } from '../types';
+import type { JudgeConnectionStatus, Team, ThemeId } from '../types';
 
 interface SetupScreenProps {
   teams: Team[];
@@ -8,6 +9,8 @@ interface SetupScreenProps {
   roundDuration: number;
   roundsPerTeam: number;
   soundOn: boolean;
+  roomCode: string;
+  hostStatus: JudgeConnectionStatus;
   onToggleSound: () => void;
   onAddTeam: () => void;
   onRemoveTeam: (idx: number) => void;
@@ -16,6 +19,7 @@ interface SetupScreenProps {
   onSelectDuration: (seconds: number) => void;
   onSelectRounds: (rounds: number) => void;
   onStartMatch: () => void;
+  onOpenJudgeMode: () => void;
 }
 
 export function SetupScreen({
@@ -24,6 +28,8 @@ export function SetupScreen({
   roundDuration,
   roundsPerTeam,
   soundOn,
+  roomCode,
+  hostStatus,
   onToggleSound,
   onAddTeam,
   onRemoveTeam,
@@ -31,9 +37,33 @@ export function SetupScreen({
   onSelectTheme,
   onSelectDuration,
   onSelectRounds,
-  onStartMatch
+  onStartMatch,
+  onOpenJudgeMode
 }: SetupScreenProps) {
   const [showRules, setShowRules] = useState(false);
+  const [showJudgePanel, setShowJudgePanel] = useState(false);
+  const [qrUrl, setQrUrl] = useState<string>('');
+  const [copied, setCopied] = useState(false);
+
+  const judgeLink =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}${window.location.pathname}?judge=${roomCode}`
+      : `?judge=${roomCode}`;
+
+  useEffect(() => {
+    if (!showJudgePanel) return;
+    QRCode.toDataURL(judgeLink, { width: 180, margin: 1 })
+      .then(setQrUrl)
+      .catch(() => setQrUrl(''));
+  }, [showJudgePanel, judgeLink]);
+
+  const handleCopyLink = () => {
+    if (navigator.clipboard) {
+      void navigator.clipboard.writeText(judgeLink);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    }
+  };
 
   return (
     <div className="stack animate-pop">
@@ -80,6 +110,75 @@ export function SetupScreen({
               2. Tap <strong>Got It!</strong> (+1 pt), <strong>Skip</strong> to pass, or{' '}
               <strong>Oops!</strong> (-1 pt) if you say a forbidden word.
             </p>
+          </div>
+        )}
+      </div>
+
+      <div className="panel" style={{ padding: 0, overflow: 'hidden' }}>
+        <button
+          onClick={() => setShowJudgePanel((v) => !v)}
+          className="between"
+          style={{ width: '100%', padding: '14px 16px', fontSize: 16, fontWeight: 900 }}
+        >
+          <span>⚖️ Companion Judge Phone</span>
+          <span
+            style={{
+              fontSize: 13,
+              fontWeight: 800,
+              color: hostStatus === 'connected' ? 'var(--success)' : 'var(--muted)'
+            }}
+          >
+            {hostStatus === 'connected' ? '✅ Connected' : showJudgePanel ? 'Hide ▲' : 'Pair ▼'}
+          </span>
+        </button>
+        {showJudgePanel && (
+          <div
+            className="stack"
+            style={{
+              padding: '14px 16px',
+              borderTop: '1px solid var(--card-border)',
+              gap: 12,
+              textAlign: 'center'
+            }}
+          >
+            <div style={{ fontSize: 14, color: 'var(--muted)', lineHeight: 1.4 }}>
+              Scan the QR code or enter this code on a second phone to see the same card and buzz
+              forbidden words:
+            </div>
+            <div
+              className="tabular-nums"
+              style={{
+                fontSize: 34,
+                fontWeight: 900,
+                letterSpacing: '0.2em',
+                color: 'var(--primary)'
+              }}
+            >
+              {roomCode}
+            </div>
+            {qrUrl && (
+              <div style={{ display: 'flex', justifyContent: 'center' }}>
+                <img
+                  src={qrUrl}
+                  alt="Judge QR Code"
+                  style={{
+                    width: 160,
+                    height: 160,
+                    borderRadius: 12,
+                    background: '#fff',
+                    padding: 6
+                  }}
+                />
+              </div>
+            )}
+            <div className="grid-2">
+              <button onClick={handleCopyLink} className="btn-ghost" style={{ fontSize: 14 }}>
+                {copied ? '✅ Copied!' : '🔗 Copy Link'}
+              </button>
+              <button onClick={onOpenJudgeMode} className="btn-ghost" style={{ fontSize: 14 }}>
+                ⚖️ Join as Judge
+              </button>
+            </div>
           </div>
         )}
       </div>

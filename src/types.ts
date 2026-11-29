@@ -36,3 +36,27 @@ export interface TurnEntry {
   outcome: CardOutcome;
   points: number;
 }
+
+export type JudgeConnectionStatus = 'idle' | 'hosting' | 'connecting' | 'connected' | 'error';
+
+export interface HostSyncState {
+  screen: Screen;
+  team: Team;
+  teams: Team[];
+  card: Card | null;
+  cardKey: number;
+  turnPoints: number;
+  timeLeft: number;
+  roundDuration: number;
+  isPaused: boolean;
+  buzzPending: boolean;
+  canUndoBuzz: boolean;
+  currentRound: number;
+  roundsPerTeam: number;
+}
+
+export type PeerMessage =
+  | { type: 'sync'; state: HostSyncState }
+  | { type: 'boop' }
+  | { type: 'buzz' }
+  | { type: 'oops' };
