@@ -1,4 +1,7 @@
+import type { CSSProperties } from 'react';
+import { THEME_ACCENTS } from '../data/cards';
 import type { Card, CardOutcome, Team } from '../types';
+import { BellIcon, CheckIcon, PauseIcon, PlayIcon, ScaleIcon, SkipIcon } from './Icons';
 
 interface PlayScreenProps {
   team: Team;
@@ -10,6 +13,7 @@ interface PlayScreenProps {
   roundDuration: number;
   isPaused: boolean;
   buzzPending: boolean;
+  showOopsButton: boolean;
   judgeConnected: boolean;
   onTogglePause: () => void;
   onCardAction: (outcome: CardOutcome) => void;
@@ -25,6 +29,7 @@ export function PlayScreen({
   roundDuration,
   isPaused,
   buzzPending,
+  showOopsButton,
   judgeConnected,
   onTogglePause,
   onCardAction
@@ -32,6 +37,7 @@ export function PlayScreen({
   const pct = Math.max(0, (timeLeft / roundDuration) * 100);
   const barColor =
     timeLeft <= 5 ? 'var(--error)' : timeLeft <= 15 ? 'var(--warning)' : 'var(--primary)';
+  const deckAccent = THEME_ACCENTS[card.theme] ?? 'var(--primary)';
 
   return (
     <div className="flex-1" style={{ justifyContent: 'space-between', gap: 12 }}>
@@ -39,7 +45,7 @@ export function PlayScreen({
         <div className="between">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
             <span style={{ fontSize: 22 }}>{team.emoji}</span>
-            <span className="truncate" style={{ fontSize: 16, fontWeight: 800 }}>
+            <span className="truncate" style={{ fontSize: 16, fontWeight: 900 }}>
               {team.name}
             </span>
             <span
@@ -48,7 +54,7 @@ export function PlayScreen({
                 padding: '3px 10px',
                 borderRadius: 999,
                 background: 'var(--card)',
-                border: '1px solid var(--card-border)',
+                border: '1.5px solid var(--border-soft)',
                 fontSize: 14,
                 fontWeight: 900
               }}
@@ -57,21 +63,24 @@ export function PlayScreen({
               {turnPoints}
             </span>
             {judgeConnected && (
-              <span title="Judge Connected" style={{ fontSize: 14 }}>
-                ⚖️
+              <span
+                title="Judge connected"
+                style={{ color: 'var(--muted)', display: 'inline-flex', alignItems: 'center' }}
+              >
+                <ScaleIcon size={15} />
               </span>
             )}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <button
               onClick={onTogglePause}
-              className="btn-ghost"
-              style={{ padding: '8px 12px', fontSize: 14 }}
+              className="btn-icon"
+              aria-label={isPaused ? 'Resume round' : 'Pause round'}
             >
-              {isPaused ? '▶' : '⏸'}
+              {isPaused ? <PlayIcon size={16} /> : <PauseIcon size={16} />}
             </button>
             <div
-              className={`tabular-nums ${timeLeft <= 5 ? 'animate-urgent' : ''}`}
+              className={`tabular-nums font-display ${timeLeft <= 5 ? 'animate-urgent' : ''}`}
               style={{ fontSize: 26, fontWeight: 900, minWidth: 48, textAlign: 'right' }}
             >
               {timeLeft}s
@@ -94,10 +103,12 @@ export function PlayScreen({
             borderRadius: 24
           }}
         >
-          <div style={{ fontSize: 52 }}>⏸️</div>
-          <div style={{ fontSize: 24, fontWeight: 900 }}>Paused</div>
-          <div style={{ fontSize: 16, color: 'var(--muted)' }}>
-            Word hidden so nobody peeks
+          <PauseIcon size={40} />
+          <div className="font-display" style={{ fontSize: 26, fontWeight: 900 }}>
+            Round Paused
+          </div>
+          <div style={{ fontSize: 15, color: 'var(--muted)' }}>
+            Card tucked away until you&apos;re ready.
           </div>
           <button
             onClick={onTogglePause}
@@ -111,40 +122,54 @@ export function PlayScreen({
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
           <div
             key={cardKey}
-            className={`play-card ${
+            className={`play-card-wrap ${
               buzzPending ? 'animate-shake' : cardAnim === 'shake' ? 'animate-shake' : 'animate-pop'
             }`}
-            style={buzzPending ? { borderColor: 'var(--error)', borderWidth: 3 } : undefined}
           >
-            {buzzPending && (
-              <div
-                style={{
-                  background: 'var(--error)',
-                  color: '#fff',
-                  padding: '10px 14px',
-                  textAlign: 'center',
-                  fontSize: 15,
-                  fontWeight: 900
-                }}
-              >
-                🚨 BUZZED BY JUDGE! Next card in 2s…
-              </div>
-            )}
-            <div className="card-body">
-              <div className="target-box">
-                <div className="target-word">{card.word}</div>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div className="label-caps" style={{ color: 'var(--error)', textAlign: 'center' }}>
-                  Don&apos;t Say
+            <div
+              className="play-card"
+              style={buzzPending ? { borderColor: 'var(--error)' } : undefined}
+            >
+              {buzzPending && (
+                <div
+                  style={{
+                    background: 'var(--error)',
+                    color: '#fffdf7',
+                    borderRadius: 14,
+                    padding: '9px 12px',
+                    marginBottom: 8,
+                    textAlign: 'center',
+                    fontSize: 14,
+                    fontWeight: 900,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6
+                  }}
+                >
+                  <BellIcon size={16} />
+                  <span>Buzzed by Judge! Next card…</span>
                 </div>
-                <div className="taboo-list">
-                  {card.taboo.map((w) => (
-                    <div key={w} className="taboo-pill">
-                      {w}
-                    </div>
-                  ))}
+              )}
+              <div
+                className="card-body"
+                style={{ '--deck-accent': deckAccent } as CSSProperties}
+              >
+                <div className="target-box">
+                  <div className="target-word">{card.word}</div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div className="label-caps" style={{ color: 'var(--error)', textAlign: 'center' }}>
+                    Don&apos;t Say
+                  </div>
+                  <div className="taboo-ledger">
+                    {card.taboo.map((w) => (
+                      <div key={w} className="taboo-row">
+                        {w}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
@@ -152,14 +177,14 @@ export function PlayScreen({
         </div>
       )}
 
-      <div className={judgeConnected ? 'grid-2' : 'grid-3'}>
-        {!judgeConnected && (
+      <div className={showOopsButton ? 'grid-3' : 'grid-2'}>
+        {showOopsButton && (
           <button
             onClick={() => onCardAction('taboo')}
             disabled={isPaused || buzzPending}
             className="action-btn btn-oops"
           >
-            <span style={{ fontSize: 22 }}>🚨</span>
+            <BellIcon size={21} />
             <span>Oops! -1</span>
           </button>
         )}
@@ -168,7 +193,7 @@ export function PlayScreen({
           disabled={isPaused || buzzPending}
           className="action-btn btn-skip"
         >
-          <span style={{ fontSize: 22 }}>⏭️</span>
+          <SkipIcon size={21} />
           <span>Skip</span>
         </button>
         <button
@@ -176,7 +201,7 @@ export function PlayScreen({
           disabled={isPaused || buzzPending}
           className="action-btn btn-gotit"
         >
-          <span style={{ fontSize: 22 }}>✅</span>
+          <CheckIcon size={21} />
           <span>Got It! +1</span>
         </button>
       </div>

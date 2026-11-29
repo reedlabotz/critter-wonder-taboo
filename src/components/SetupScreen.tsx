@@ -2,6 +2,15 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { APP_VERSION, TEAM_PRESETS, THEMES } from '../data/cards';
 import type { JudgeConnectionStatus, Team, ThemeId } from '../types';
+import {
+  CloseIcon,
+  CopyIcon,
+  HelpIcon,
+  ScaleIcon,
+  ShareIcon,
+  VolumeOffIcon,
+  VolumeOnIcon
+} from './Icons';
 
 interface SetupScreenProps {
   teams: Team[];
@@ -50,6 +59,8 @@ export function SetupScreen({
       ? `${window.location.origin}${window.location.pathname}?judge=${roomCode}`
       : `?judge=${roomCode}`;
 
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
   useEffect(() => {
     if (!showJudgePanel) return;
     QRCode.toDataURL(judgeLink, { width: 180, margin: 1 })
@@ -65,122 +76,53 @@ export function SetupScreen({
     }
   };
 
+  const handleShareLink = () => {
+    if (navigator.share) {
+      void navigator.share({
+        title: 'Critter & Wonder Taboo — Judge Link',
+        text: `Join as Judge with code ${roomCode}`,
+        url: judgeLink
+      }).catch(() => {});
+    }
+  };
+
   return (
     <div className="stack animate-pop">
       <div className="between">
         <div>
-          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 900, letterSpacing: '-0.02em' }}>
-            🎯 Critter &amp; Wonder Taboo
+          <h1 style={{ margin: 0, fontSize: 23, fontWeight: 900, letterSpacing: '-0.02em' }}>
+            Critter &amp; Wonder Taboo
           </h1>
-          <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
-            Ages 6+ • Party Game • <strong>{APP_VERSION}</strong>
-          </div>
-        </div>
-        <button className="btn-ghost" onClick={onToggleSound}>
-          {soundOn ? '🔊 Sound' : '🔇 Muted'}
-        </button>
-      </div>
-
-      <div className="panel" style={{ padding: 0, overflow: 'hidden' }}>
-        <button
-          onClick={() => setShowRules((v) => !v)}
-          className="between"
-          style={{ width: '100%', padding: '14px 16px', fontSize: 17, fontWeight: 900 }}
-        >
-          <span>📖 How to Play</span>
-          <span style={{ fontSize: 14, color: 'var(--muted)' }}>
-            {showRules ? 'Hide ▲' : 'Show ▼'}
-          </span>
-        </button>
-        {showRules && (
           <div
-            style={{
-              padding: '14px 16px',
-              borderTop: '1px solid var(--card-border)',
-              fontSize: 15,
-              color: 'var(--muted)',
-              lineHeight: 1.5
-            }}
-          >
-            <p style={{ margin: '0 0 8px' }}>
-              1. <strong>Give clues</strong> so your team guesses the big word—WITHOUT saying any{' '}
-              <strong>Don&apos;t Say</strong> words!
-            </p>
-            <p style={{ margin: 0 }}>
-              2. Tap <strong>Got It!</strong> (+1 pt), <strong>Skip</strong> to pass, or{' '}
-              <strong>Oops!</strong> (-1 pt) if you say a forbidden word.
-            </p>
-          </div>
-        )}
-      </div>
-
-      <div className="panel" style={{ padding: 0, overflow: 'hidden' }}>
-        <button
-          onClick={() => setShowJudgePanel((v) => !v)}
-          className="between"
-          style={{ width: '100%', padding: '14px 16px', fontSize: 16, fontWeight: 900 }}
-        >
-          <span>⚖️ Companion Judge Phone</span>
-          <span
             style={{
               fontSize: 13,
-              fontWeight: 800,
-              color: hostStatus === 'connected' ? 'var(--success)' : 'var(--muted)'
+              fontStyle: 'italic',
+              fontFamily: 'var(--font-display)',
+              color: 'var(--muted)',
+              marginTop: 1
             }}
           >
-            {hostStatus === 'connected' ? '✅ Connected' : showJudgePanel ? 'Hide ▲' : 'Pair ▼'}
-          </span>
-        </button>
-        {showJudgePanel && (
-          <div
-            className="stack"
-            style={{
-              padding: '14px 16px',
-              borderTop: '1px solid var(--card-border)',
-              gap: 12,
-              textAlign: 'center'
-            }}
-          >
-            <div style={{ fontSize: 14, color: 'var(--muted)', lineHeight: 1.4 }}>
-              Scan the QR code or enter this code on a second phone to see the same card and buzz
-              forbidden words:
-            </div>
-            <div
-              className="tabular-nums"
-              style={{
-                fontSize: 34,
-                fontWeight: 900,
-                letterSpacing: '0.2em',
-                color: 'var(--primary)'
-              }}
-            >
-              {roomCode}
-            </div>
-            {qrUrl && (
-              <div style={{ display: 'flex', justifyContent: 'center' }}>
-                <img
-                  src={qrUrl}
-                  alt="Judge QR Code"
-                  style={{
-                    width: 160,
-                    height: 160,
-                    borderRadius: 12,
-                    background: '#fff',
-                    padding: 6
-                  }}
-                />
-              </div>
-            )}
-            <div className="grid-2">
-              <button onClick={handleCopyLink} className="btn-ghost" style={{ fontSize: 14 }}>
-                {copied ? '✅ Copied!' : '🔗 Copy Link'}
-              </button>
-              <button onClick={onOpenJudgeMode} className="btn-ghost" style={{ fontSize: 14 }}>
-                ⚖️ Join as Judge
-              </button>
-            </div>
+            Ages 6+ Tabletop Party Game
           </div>
-        )}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <button
+            className="btn-icon"
+            onClick={() => setShowRules(true)}
+            aria-label="How to play"
+            title="How to play"
+          >
+            <HelpIcon />
+          </button>
+          <button
+            className="btn-icon"
+            onClick={onToggleSound}
+            aria-label={soundOn ? 'Mute sound' : 'Enable sound'}
+            title={soundOn ? 'Sound on' : 'Muted'}
+          >
+            {soundOn ? <VolumeOnIcon /> : <VolumeOffIcon />}
+          </button>
+        </div>
       </div>
 
       <div className="panel stack" style={{ gap: 10 }}>
@@ -190,7 +132,7 @@ export function SetupScreen({
             <button
               onClick={onAddTeam}
               className="seg-btn"
-              style={{ padding: '6px 12px', fontSize: 13 }}
+              style={{ padding: '5px 11px', fontSize: 13 }}
             >
               + Add Team
             </button>
@@ -198,7 +140,7 @@ export function SetupScreen({
         </div>
         {teams.map((t, idx) => (
           <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 28 }}>{t.emoji}</span>
+            <span style={{ fontSize: 26, lineHeight: 1 }}>{t.emoji}</span>
             <input
               className="team-input"
               type="text"
@@ -213,10 +155,10 @@ export function SetupScreen({
               <button
                 onClick={() => onRemoveTeam(idx)}
                 aria-label="Remove team"
-                className="btn-ghost"
-                style={{ padding: '10px 12px', color: 'var(--muted)' }}
+                className="btn-icon"
+                style={{ width: 38, height: 38, color: 'var(--muted)' }}
               >
-                ✕
+                <CloseIcon size={15} />
               </button>
             )}
           </div>
@@ -224,7 +166,7 @@ export function SetupScreen({
       </div>
 
       <div className="panel stack" style={{ gap: 10 }}>
-        <div className="label-caps">Choose a Theme</div>
+        <div className="label-caps">Deck Theme</div>
         <div className="grid-2">
           {Object.values(THEMES).map((t) => (
             <button
@@ -234,7 +176,7 @@ export function SetupScreen({
                 t.id === 'all' ? 'col-span-2' : ''
               }`}
             >
-              <span style={{ fontSize: 20 }}>{t.emoji}</span>
+              <span style={{ fontSize: 19 }}>{t.emoji}</span>
               <span>{t.label}</span>
             </button>
           ))}
@@ -243,7 +185,7 @@ export function SetupScreen({
 
       <div className="panel stack" style={{ gap: 14 }}>
         <div className="between">
-          <span className="label-caps">Timer</span>
+          <span className="label-caps">Round Timer</span>
           <div style={{ display: 'flex', gap: 6 }}>
             {[45, 60, 90].map((sec) => (
               <button
@@ -273,9 +215,139 @@ export function SetupScreen({
         </div>
       </div>
 
+      <div className="panel" style={{ padding: 0, overflow: 'hidden' }}>
+        <button
+          onClick={() => setShowJudgePanel((v) => !v)}
+          className="between"
+          style={{ width: '100%', padding: '13px 16px', fontSize: 15, fontWeight: 800 }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <ScaleIcon size={17} />
+            <span>Companion Judge Phone (Optional)</span>
+          </span>
+          <span
+            style={{
+              fontSize: 13,
+              fontWeight: 800,
+              color: hostStatus === 'connected' ? 'var(--success)' : 'var(--muted)'
+            }}
+          >
+            {hostStatus === 'connected' ? 'Connected' : showJudgePanel ? 'Hide ▲' : 'Pair ▼'}
+          </span>
+        </button>
+        {showJudgePanel && (
+          <div
+            className="stack"
+            style={{
+              padding: '14px 16px',
+              borderTop: '1.5px solid var(--border-soft)',
+              gap: 12,
+              textAlign: 'center'
+            }}
+          >
+            <div style={{ fontSize: 14, color: 'var(--muted)', lineHeight: 1.45 }}>
+              Scan or enter this code on a second phone for the opposing team to watch the card and
+              buzz forbidden words.
+            </div>
+            <div
+              className="tabular-nums font-display"
+              style={{
+                fontSize: 34,
+                fontWeight: 900,
+                letterSpacing: '0.2em',
+                color: 'var(--primary)'
+              }}
+            >
+              {roomCode}
+            </div>
+            {qrUrl && (
+              <div style={{ display: 'flex', justifyContent: 'center' }}>
+                <img
+                  src={qrUrl}
+                  alt="Judge QR Code"
+                  style={{
+                    width: 156,
+                    height: 156,
+                    borderRadius: 12,
+                    border: '1.5px solid var(--border-soft)',
+                    background: '#fff',
+                    padding: 6
+                  }}
+                />
+              </div>
+            )}
+            <div className="grid-2">
+              {canShare ? (
+                <button onClick={handleShareLink} className="btn-ghost">
+                  <ShareIcon />
+                  <span>Share Link</span>
+                </button>
+              ) : (
+                <button onClick={handleCopyLink} className="btn-ghost">
+                  <CopyIcon />
+                  <span>{copied ? 'Copied!' : 'Copy Link'}</span>
+                </button>
+              )}
+              <button onClick={onOpenJudgeMode} className="btn-ghost">
+                <ScaleIcon size={16} />
+                <span>Join as Judge</span>
+              </button>
+            </div>
+            {canShare && (
+              <button
+                onClick={handleCopyLink}
+                style={{ fontSize: 13, fontWeight: 700, color: 'var(--muted)' }}
+              >
+                {copied ? 'Link copied to clipboard' : 'Or copy link'}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
       <button onClick={onStartMatch} className="btn-primary">
-        Start Game! 🚀
+        Start Game
       </button>
+
+      <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--muted)', paddingBottom: 4 }}>
+        1,000 cards • {APP_VERSION}
+      </div>
+
+      {showRules && (
+        <div className="modal-backdrop" onClick={() => setShowRules(false)}>
+          <div className="modal-card stack" onClick={(e) => e.stopPropagation()}>
+            <div className="between">
+              <h2 style={{ margin: 0, fontSize: 22, fontWeight: 900 }}>How to Play</h2>
+              <button
+                className="btn-icon"
+                onClick={() => setShowRules(false)}
+                aria-label="Close rules"
+              >
+                <CloseIcon />
+              </button>
+            </div>
+            <div style={{ fontSize: 15, color: 'var(--muted)', lineHeight: 1.55 }}>
+              <p style={{ margin: '0 0 10px' }}>
+                <strong style={{ color: 'var(--ink)' }}>1. Give clues</strong> so your team guesses
+                the big word—without saying any of the <strong style={{ color: 'var(--error)' }}>Don&apos;t Say</strong> words below it.
+              </p>
+              <p style={{ margin: '0 0 10px' }}>
+                <strong style={{ color: 'var(--ink)' }}>2. Score the round:</strong> Tap{' '}
+                <strong style={{ color: 'var(--success)' }}>Got It!</strong> (+1 pt),{' '}
+                <strong>Skip</strong> to pass, or{' '}
+                <strong style={{ color: 'var(--error)' }}>Oops!</strong> (-1 pt) if a forbidden word slips out.
+              </p>
+              <p style={{ margin: 0 }}>
+                <strong style={{ color: 'var(--ink)' }}>3. Optional Judge Phone:</strong> Pair a
+                second phone so the opposing team can hold it and buzz forbidden words.
+              </p>
+            </div>
+            <button onClick={() => setShowRules(false)} className="btn-primary">
+              Got It
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

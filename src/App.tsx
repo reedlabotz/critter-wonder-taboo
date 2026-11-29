@@ -20,12 +20,14 @@ import type {
 import { getAudioCtx, playSound } from './utils/audio';
 import { launchConfetti } from './utils/confetti';
 import { buildDeck } from './utils/deck';
+import { triggerHaptic } from './utils/haptics';
 import {
   generateRoomCode,
   joinJudgeSession,
   startHostSession,
   type PeerSession
 } from './utils/peer';
+import { loadPrefs, savePrefs } from './utils/storage';
 
 function getInitialJudgeCode(): string | null {
   if (typeof window === 'undefined') return null;
@@ -34,30 +36,33 @@ function getInitialJudgeCode(): string | null {
   return code && /^\d{4}$/.test(code) ? code : null;
 }
 
+const BUZZ_DELAY_MS = 1200;
+
 export function App() {
   const initialJudgeCode = useMemo(getInitialJudgeCode, []);
+  const initialPrefs = useMemo(loadPrefs, []);
   const [isJudgeMode, setIsJudgeMode] = useState(Boolean(initialJudgeCode));
 
-  // Host / Main Game state
+  // Host / Main Game state (hydrated from localStorage)
   const [screen, setScreen] = useState<Screen>('setup');
-  const [teams, setTeams] = useState<Team[]>(() => [
-    { ...TEAM_PRESETS[0], score: 0 },
-    { ...TEAM_PRESETS[1], score: 0 }
-  ]);
-  const [roundDuration, setRoundDuration] = useState(60);
-  const [roundsPerTeam, setRoundsPerTeam] = useState(3);
-  const [selectedTheme, setSelectedTheme] = useState<ThemeId>('all');
-  const [soundOn, setSoundOn] = useState(true);
+  const [teams, setTeams] = useState<Team[]>(initialPrefs.teams);
+  const [roundDuration, setRoundDuration] = useState(initialPrefs.roundDuration);
+  const [roundsPerTeam, setRoundsPerTeam] = useState(initialPrefs.roundsPerTeam);
+  const [selectedTheme, setSelectedTheme] = useState<ThemeId>(initialPrefs.selectedTheme);
+  const [soundOn, setSoundOn] = useState(initialPrefs.soundOn);
 
   const [currentTeamIdx, setCurrentTeamIdx] = useState(0);
   const [currentRound, setCurrentRound] = useState(1);
-  const [deck, setDeck] = useState<Card[]>([]);
-  const [deckIdx, setDeckIdx] = useState(0);
+  const [deckState, setDeckState] = useState<{ cards: Card[]; index: number }>({
+    cards: CARDS,
+    index: 0
+  });
   const [cardKey, setCardKey] = useState(0);
   const [cardAnim, setCardAnim] = useState<'pop' | 'shake'>('pop');
-  const [timeLeft, setTimeLeft] = useState(60);
+  const [timeLeft, setTimeLeft] = useState(initialPrefs.roundDuration);
   const [isPaused, setIsPaused] = useState(false);
   const [turnHistory, setTurnHistory] = useState<TurnEntry[]>([]);
+  const [turnShowOops, setTurnShowOops] = useState(true);
 
   // Judge Buzz & Undo state on Host
   const [buzzPending, setBuzzPending] = useState(false);
@@ -82,6 +87,53 @@ export function App() {
   const soundOnRef = useRef(soundOn);
   soundOnRef.current = soundOn;
 
+  // Persist user preferences
+  useEffect(() => {
+    savePrefs({ teams, roundDuration, roundsPerTeam, selectedTheme, soundOn });
+  }, [teams, roundDuration, roundsPerTeam, selectedTheme, soundOn]);
+
+  // Keep screen awake during active play or connected Judge session
+  useEffect(() => {
+    const shouldKeepAwake =
+      (!isJudgeMode && screen === 'playing' && !isPaused) ||
+      (isJudgeMode && judgeStatus === 'connected');
+
+    if (!shouldKeepAwake || typeof navigator === 'undefined' || !('wakeLock' in navigator)) {
+      return;
+    }
+
+    let sentinel: WakeLockSentinel | null = null;
+    let cancelled = false;
+
+    const requestLock = () => {
+      navigator.wakeLock
+        .request('screen')
+        .then((s) => {
+          if (cancelled) {
+            void s.release();
+          } else {
+            sentinel = s;
+          }
+        })
+        .catch(() => {});
+    };
+
+    requestLock();
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') requestLock();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', handleVisibility);
+      if (sentinel) {
+        void sentinel.release().catch(() => {});
+      }
+    };
+  }, [isJudgeMode, screen, isPaused, judgeStatus]);
+
   const clearBuzzTimer = useCallback(() => {
     if (buzzTimerRef.current !== null) {
       window.clearTimeout(buzzTimerRef.current);
@@ -93,16 +145,15 @@ export function App() {
     (anim: 'pop' | 'shake') => {
       setCardAnim(anim);
       setCardKey((k) => k + 1);
-      setDeckIdx((idx) => {
-        const nextIdx = idx + 1;
-        if (nextIdx >= deck.length) {
-          setDeck(buildDeck(CARDS, selectedTheme));
-          return 0;
+      setDeckState((prev) => {
+        const nextIndex = prev.index + 1;
+        if (nextIndex >= prev.cards.length) {
+          return { cards: buildDeck(CARDS, selectedTheme), index: 0 };
         }
-        return nextIdx;
+        return { ...prev, index: nextIndex };
       });
     },
-    [deck.length, selectedTheme]
+    [selectedTheme]
   );
 
   const finishTurn = useCallback(() => {
@@ -116,6 +167,9 @@ export function App() {
     setScreen('summary');
   }, [clearBuzzTimer, currentTeamIdx]);
 
+  const currentCard = deckState.cards[deckState.index] ?? CARDS[0];
+  const turnPoints = turnHistory.reduce((sum, item) => sum + item.points, 0);
+
   // Keep refs for PeerJS callbacks so they always read fresh state
   const hostHandlersRef = useRef({
     onBuzz: () => {},
@@ -125,11 +179,11 @@ export function App() {
   hostHandlersRef.current = {
     onBuzz: () => {
       if (screen !== 'playing' || isPaused || buzzPending) return;
-      const card = deck[deckIdx];
+      const card = deckState.cards[deckState.index];
       if (!card) return;
 
-      // Play boop on both phones
       playSound('boop', soundOnRef.current);
+      triggerHaptic('buzz');
       hostSessionRef.current?.send({ type: 'boop' });
 
       setBuzzPending(true);
@@ -142,7 +196,7 @@ export function App() {
         setCanUndoBuzz(true);
         setTurnHistory((prev) => [...prev, { card, outcome: 'taboo', points: -1 }]);
         drawNextCard('shake');
-      }, 2000);
+      }, BUZZ_DELAY_MS);
     },
     onOops: () => {
       if (screen !== 'playing') return;
@@ -153,6 +207,7 @@ export function App() {
         setCanUndoBuzz(false);
         setTimeLeft((t) => t + 5);
         playSound('undo', soundOnRef.current);
+        triggerHaptic('undo');
         return;
       }
 
@@ -165,10 +220,11 @@ export function App() {
           if (last.outcome !== 'taboo') return prev;
           return prev.slice(0, -1);
         });
-        setDeckIdx((idx) => Math.max(0, idx - 1));
+        setDeckState((prev) => ({ ...prev, index: Math.max(0, prev.index - 1) }));
         setCardAnim('pop');
         setCardKey((k) => k + 1);
         playSound('undo', soundOnRef.current);
+        triggerHaptic('undo');
       }
     }
   };
@@ -193,9 +249,6 @@ export function App() {
       hostSessionRef.current = null;
     };
   }, [isJudgeMode, roomCode]);
-
-  const currentCard = deck[deckIdx] ?? CARDS[0];
-  const turnPoints = turnHistory.reduce((sum, item) => sum + item.points, 0);
 
   // Sync Host state to connected Judge phone
   useEffect(() => {
@@ -236,7 +289,7 @@ export function App() {
     roundsPerTeam
   ]);
 
-  // Game countdown timer (paused during manual pause or 2s buzz notice)
+  // Game countdown timer (paused during manual pause or buzz notice)
   useEffect(() => {
     if (isJudgeMode || screen !== 'playing' || isPaused || buzzPending) return;
     const id = window.setInterval(() => {
@@ -248,6 +301,7 @@ export function App() {
         if (next <= 0) {
           window.clearInterval(id);
           playSound('timeUp', soundOnRef.current);
+          triggerHaptic('timeUp');
           queueMicrotask(finishTurn);
           return 0;
         }
@@ -279,6 +333,7 @@ export function App() {
           setJudgeSyncState(msg.state);
         } else if (msg.type === 'boop') {
           playSound('boop', soundOnRef.current);
+          triggerHaptic('buzz');
         }
       },
       onError: (err) => {
@@ -323,8 +378,7 @@ export function App() {
     setTeams((prev) => prev.map((t) => ({ ...t, score: 0 })));
     setCurrentTeamIdx(0);
     setCurrentRound(1);
-    setDeck(buildDeck(CARDS, selectedTheme));
-    setDeckIdx(0);
+    setDeckState({ cards: buildDeck(CARDS, selectedTheme), index: 0 });
     setScreen('ready');
   };
 
@@ -333,6 +387,7 @@ export function App() {
     clearBuzzTimer();
     setBuzzPending(false);
     setCanUndoBuzz(false);
+    setTurnShowOops(hostStatus !== 'connected');
     setTimeLeft(roundDuration);
     setIsPaused(false);
     setTurnHistory([]);
@@ -343,12 +398,14 @@ export function App() {
 
   const handleCardAction = (outcome: CardOutcome) => {
     if (isPaused || buzzPending || screen !== 'playing') return;
-    const card = deck[deckIdx];
+    const card = deckState.cards[deckState.index];
     if (!card) return;
 
     setCanUndoBuzz(false);
     const points = outcome === 'gotIt' ? 1 : outcome === 'taboo' ? -1 : 0;
     playSound(outcome, soundOn);
+    if (outcome === 'gotIt') triggerHaptic('gotIt');
+    if (outcome === 'taboo') triggerHaptic('buzz');
     setTurnHistory((prev) => [...prev, { card, outcome, points }]);
     drawNextCard(outcome === 'taboo' ? 'shake' : 'pop');
   };
@@ -461,6 +518,7 @@ export function App() {
                 roundDuration={roundDuration}
                 isPaused={isPaused}
                 buzzPending={buzzPending}
+                showOopsButton={turnShowOops}
                 judgeConnected={hostStatus === 'connected'}
                 onTogglePause={() => setIsPaused((p) => !p)}
                 onCardAction={handleCardAction}

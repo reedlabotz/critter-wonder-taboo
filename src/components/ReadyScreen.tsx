@@ -32,61 +32,71 @@ export function ReadyScreen({
             key={idx}
             className="panel between"
             style={{
-              padding: 14,
+              padding: '12px 14px',
               ...(idx === currentTeamIdx
-                ? { borderColor: 'var(--primary)', boxShadow: '0 0 0 2px rgba(37,99,235,0.2)' }
-                : { opacity: 0.75 })
+                ? {
+                    border: '2px solid var(--ink)',
+                    background: 'var(--accent)',
+                    color: 'var(--accent-fg)',
+                    boxShadow: 'var(--shadow-sm)'
+                  }
+                : { opacity: 0.78 })
             }}
           >
-            <span className="truncate" style={{ fontSize: 16, fontWeight: 900 }}>
+            <span className="truncate" style={{ fontSize: 15, fontWeight: 900 }}>
               {t.emoji} {t.name}
             </span>
-            <span className="tabular-nums" style={{ fontSize: 24, fontWeight: 900 }}>
+            <span className="tabular-nums" style={{ fontSize: 22, fontWeight: 900 }}>
               {t.score}
             </span>
           </div>
         ))}
       </div>
 
-      <div className="panel" style={{ textAlign: 'center', padding: '28px 20px', borderRadius: 26 }}>
-        <div
-          style={{
-            display: 'inline-block',
-            padding: '6px 14px',
-            borderRadius: 999,
-            background: 'var(--bg)',
-            border: '1px solid var(--card-border)',
-            fontSize: 14,
-            fontWeight: 900,
-            color: 'var(--muted)'
-          }}
-        >
-          Round {currentRound} of {roundsPerTeam}
-        </div>
-        <div style={{ fontSize: 64, margin: '14px 0 8px' }}>{team.emoji}</div>
-        <h2 style={{ margin: 0, fontSize: 26, fontWeight: 900 }}>{team.name}&apos;s Turn!</h2>
-        <p style={{ margin: '8px 0 18px', fontSize: 17, color: 'var(--muted)' }}>
-          Pass the phone to the <strong>Clue Giver</strong>.
-        </p>
-        <div
-          style={{
-            padding: 14,
-            borderRadius: 14,
-            background: 'var(--bg)',
-            border: '1px solid var(--card-border)',
-            fontSize: 15,
-            fontWeight: 700,
-            color: 'var(--muted)'
-          }}
-        >
-          🙈 Keep the screen hidden from your teammates! You have{' '}
-          <strong>{roundDuration} seconds</strong>.
+      <div className="play-card-wrap">
+        <div className="play-card" style={{ textAlign: 'center' }}>
+          <div className="card-body" style={{ padding: '26px 18px', gap: 10 }}>
+            <div
+              style={{
+                display: 'inline-block',
+                alignSelf: 'center',
+                padding: '5px 14px',
+                borderRadius: 999,
+                background: 'var(--card-inset)',
+                border: '1.5px solid var(--border-soft)',
+                fontSize: 13,
+                fontWeight: 900,
+                color: 'var(--muted)'
+              }}
+            >
+              Round {currentRound} of {roundsPerTeam}
+            </div>
+            <div style={{ fontSize: 64, lineHeight: 1.1, marginTop: 6 }}>{team.emoji}</div>
+            <h2 style={{ margin: 0, fontSize: 28, fontWeight: 900 }}>{team.name}&apos;s Turn</h2>
+            <p style={{ margin: '2px 0 10px', fontSize: 16, color: 'var(--muted)' }}>
+              Hand this phone to the <strong style={{ color: 'var(--ink)' }}>Clue Giver</strong>.
+            </p>
+            <div
+              style={{
+                padding: '12px 14px',
+                borderRadius: 12,
+                background: 'var(--card-inset)',
+                border: '1.5px solid var(--border-soft)',
+                fontSize: 14,
+                fontWeight: 700,
+                color: 'var(--muted)'
+              }}
+            >
+              Keep the screen hidden from your teammates. You have{' '}
+              <strong style={{ color: 'var(--ink)' }}>{roundDuration} seconds</strong>.
+            </div>
+          </div>
         </div>
       </div>
 
       <div className="stack" style={{ gap: 8 }}>
         <button onClick={onStartTurn} className="btn-primary">
-          Start Round! ⏱️
+          Start Round
         </button>
         <button
           onClick={onBackToSetup}

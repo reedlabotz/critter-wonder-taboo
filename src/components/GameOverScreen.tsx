@@ -1,4 +1,5 @@
 import type { Team } from '../types';
+import { RotateIcon, SettingsIcon } from './Icons';
 
 interface GameOverScreenProps {
   teams: Team[];
@@ -10,7 +11,7 @@ export function GameOverScreen({ teams, onPlayAgain, onBackToSetup }: GameOverSc
   const maxScore = Math.max(...teams.map((t) => t.score));
   const winners = teams.filter((t) => t.score === maxScore);
 
-  let headline = "It's a Tie! 🤝";
+  let headline = "It's a Tie!";
   let winnerEmoji = '🎉';
   if (winners.length === 1) {
     headline = `${winners[0].name} Wins!`;
@@ -21,45 +22,52 @@ export function GameOverScreen({ teams, onPlayAgain, onBackToSetup }: GameOverSc
 
   return (
     <div className="flex-1 animate-pop" style={{ justifyContent: 'center', gap: 20 }}>
-      <div className="panel" style={{ textAlign: 'center', padding: '28px 20px', borderRadius: 26 }}>
-        <div style={{ fontSize: 68, lineHeight: 1 }}>{winnerEmoji}</div>
-        <div className="label-caps" style={{ marginTop: 12 }}>
-          Game Over
-        </div>
-        <h2 style={{ margin: '6px 0 18px', fontSize: 30, fontWeight: 900 }}>{headline}</h2>
-        <div className="grid-2">
-          {teams.map((t, idx) => (
-            <div
-              key={idx}
-              style={{
-                padding: 16,
-                borderRadius: 16,
-                border: '1px solid var(--card-border)',
-                background: 'var(--bg)'
-              }}
-            >
-              <div style={{ fontSize: 32 }}>{t.emoji}</div>
-              <div className="truncate" style={{ fontSize: 16, fontWeight: 900, marginTop: 4 }}>
-                {t.name}
-              </div>
-              <div className="tabular-nums" style={{ fontSize: 38, fontWeight: 900, marginTop: 4 }}>
-                {t.score}
-              </div>
+      <div className="play-card-wrap">
+        <div className="play-card" style={{ textAlign: 'center' }}>
+          <div className="card-body" style={{ padding: '26px 18px', gap: 14 }}>
+            <div style={{ fontSize: 64, lineHeight: 1 }}>{winnerEmoji}</div>
+            <div className="label-caps">Final Score</div>
+            <h2 style={{ margin: 0, fontSize: 30, fontWeight: 900 }}>{headline}</h2>
+            <div className="grid-2" style={{ marginTop: 4 }}>
+              {teams.map((t, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    padding: 14,
+                    borderRadius: 14,
+                    border: '1.5px solid var(--border-soft)',
+                    background: 'var(--card-inset)'
+                  }}
+                >
+                  <div style={{ fontSize: 30 }}>{t.emoji}</div>
+                  <div className="truncate" style={{ fontSize: 15, fontWeight: 900, marginTop: 4 }}>
+                    {t.name}
+                  </div>
+                  <div
+                    className="tabular-nums font-display"
+                    style={{ fontSize: 34, fontWeight: 900, marginTop: 2 }}
+                  >
+                    {t.score}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
         </div>
       </div>
 
       <div className="stack" style={{ gap: 10 }}>
         <button onClick={onPlayAgain} className="btn-primary">
-          Play Again! 🔄
+          <RotateIcon />
+          <span>Play Again</span>
         </button>
         <button
           onClick={onBackToSetup}
           className="btn-ghost"
-          style={{ width: '100%', padding: 14, fontSize: 14 }}
+          style={{ width: '100%', padding: 14, fontSize: 15 }}
         >
-          Change Settings ⚙️
+          <SettingsIcon />
+          <span>Change Settings</span>
         </button>
       </div>
     </div>

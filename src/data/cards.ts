@@ -1,6 +1,6 @@
 import type { Card, ThemeInfo, ThemeId } from "../types";
 
-export const APP_VERSION = "v13";
+export const APP_VERSION = "v14";
 
 export const TEAM_PRESETS: ReadonlyArray<{ name: string; emoji: string }> = [
   { name: "Team Tigers", emoji: "🐯" },
@@ -10,6 +10,17 @@ export const TEAM_PRESETS: ReadonlyArray<{ name: string; emoji: string }> = [
   { name: "Team Foxes", emoji: "🦊" },
   { name: "Team Frogs", emoji: "🐸" }
 ];
+
+export const THEME_ACCENTS: Record<Exclude<ThemeId, "all">, string> = {
+  animals: "#2d936c",
+  food: "#d65a31",
+  adventure: "#3b5998",
+  everyday: "#c27d2c",
+  sports: "#2563eb",
+  nature: "#3f7d58",
+  arts: "#9b4dca",
+  party: "#c9485b"
+};
 
 export const THEMES: Record<ThemeId, ThemeInfo> = {
   all: { id: "all", label: "All Decks (1,000 Cards)", emoji: "🎲" },
