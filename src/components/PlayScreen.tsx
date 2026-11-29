@@ -152,15 +152,17 @@ export function PlayScreen({
         </div>
       )}
 
-      <div className="grid-3">
-        <button
-          onClick={() => onCardAction('taboo')}
-          disabled={isPaused || buzzPending}
-          className="action-btn btn-oops"
-        >
-          <span style={{ fontSize: 22 }}>🚨</span>
-          <span>Oops! -1</span>
-        </button>
+      <div className={judgeConnected ? 'grid-2' : 'grid-3'}>
+        {!judgeConnected && (
+          <button
+            onClick={() => onCardAction('taboo')}
+            disabled={isPaused || buzzPending}
+            className="action-btn btn-oops"
+          >
+            <span style={{ fontSize: 22 }}>🚨</span>
+            <span>Oops! -1</span>
+          </button>
+        )}
         <button
           onClick={() => onCardAction('skip')}
           disabled={isPaused || buzzPending}
