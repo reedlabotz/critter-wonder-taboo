@@ -1,12 +1,22 @@
-import type { CSSProperties } from 'react';
-import { THEME_ACCENTS } from '../data/cards';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { Card, CardOutcome, Team } from '../types';
-import { BellIcon, CheckIcon, PauseIcon, PlayIcon, ScaleIcon, SkipIcon } from './Icons';
+import { CritterBadge } from './CritterBadge';
+import {
+  BellIcon,
+  CheckIcon,
+  HourglassIcon,
+  PauseIcon,
+  PlayIcon,
+  ScaleIcon,
+  SkipIcon
+} from './Icons';
+import { TabooCard } from './TabooCard';
 
 interface PlayScreenProps {
   team: Team;
   card: Card;
   cardKey: number;
+  cardNumber: number;
   cardAnim: 'pop' | 'shake';
   turnPoints: number;
   timeLeft: number;
@@ -19,10 +29,13 @@ interface PlayScreenProps {
   onCardAction: (outcome: CardOutcome) => void;
 }
 
+const SWIPE_THRESHOLD = 85;
+
 export function PlayScreen({
   team,
   card,
   cardKey,
+  cardNumber,
   cardAnim,
   turnPoints,
   timeLeft,
@@ -37,14 +50,79 @@ export function PlayScreen({
   const pct = Math.max(0, (timeLeft / roundDuration) * 100);
   const barColor =
     timeLeft <= 5 ? 'var(--error)' : timeLeft <= 15 ? 'var(--warning)' : 'var(--primary)';
-  const deckAccent = THEME_ACCENTS[card.theme] ?? 'var(--primary)';
+
+  const [dragX, setDragX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const startRef = useRef<{ x: number; y: number; pointerId: number; captured: boolean } | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (isPaused || buzzPending) {
+      startRef.current = null;
+      setIsDragging(false);
+      setDragX(0);
+    }
+  }, [isPaused, buzzPending]);
+
+  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (isPaused || buzzPending) return;
+    startRef.current = { x: e.clientX, y: e.clientY, pointerId: e.pointerId, captured: false };
+    setIsDragging(true);
+  };
+
+  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (isPaused || buzzPending) return;
+    const st = startRef.current;
+    if (!st || e.pointerId !== st.pointerId) return;
+
+    const dx = e.clientX - st.x;
+    const dy = e.clientY - st.y;
+    if (!st.captured) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx)) {
+        startRef.current = null;
+        setIsDragging(false);
+        setDragX(0);
+        return;
+      }
+      st.captured = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    setDragX(dx);
+  };
+
+  const finishDrag = (e: PointerEvent<HTMLDivElement>) => {
+    const st = startRef.current;
+    if (!st || e.pointerId !== st.pointerId) return;
+    const dx = e.clientX - st.x;
+    startRef.current = null;
+    setIsDragging(false);
+    setDragX(0);
+
+    if (isPaused || buzzPending) return;
+    if (dx >= SWIPE_THRESHOLD) {
+      onCardAction('gotIt');
+    } else if (dx <= -SWIPE_THRESHOLD) {
+      onCardAction('skip');
+    }
+  };
+
+  const cancelDrag = () => {
+    startRef.current = null;
+    setIsDragging(false);
+    setDragX(0);
+  };
+
+  const swipeProgress = Math.min(1, Math.abs(dragX) / SWIPE_THRESHOLD);
+  const swipeDir = dragX > 18 ? 'gotIt' : dragX < -18 ? 'skip' : null;
 
   return (
     <div className="flex-1" style={{ justifyContent: 'space-between', gap: 12 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div className="between">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-            <span style={{ fontSize: 22 }}>{team.emoji}</span>
+            <CritterBadge emoji={team.emoji} size="sm" active />
             <span className="truncate" style={{ fontSize: 16, fontWeight: 900 }}>
               {team.name}
             </span>
@@ -74,6 +152,7 @@ export function PlayScreen({
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <button
               onClick={onTogglePause}
+              disabled={buzzPending}
               className="btn-icon"
               aria-label={isPaused ? 'Resume round' : 'Pause round'}
             >
@@ -81,9 +160,18 @@ export function PlayScreen({
             </button>
             <div
               className={`tabular-nums font-display ${timeLeft <= 5 ? 'animate-urgent' : ''}`}
-              style={{ fontSize: 26, fontWeight: 900, minWidth: 48, textAlign: 'right' }}
+              style={{
+                fontSize: 24,
+                fontWeight: 900,
+                minWidth: 54,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: 4
+              }}
             >
-              {timeLeft}s
+              <HourglassIcon size={16} />
+              <span>{timeLeft}s</span>
             </div>
           </div>
         </div>
@@ -93,86 +181,86 @@ export function PlayScreen({
       </div>
 
       {isPaused ? (
-        <div
-          className="panel flex-1"
-          style={{
-            alignItems: 'center',
-            justifyContent: 'center',
-            textAlign: 'center',
-            gap: 14,
-            borderRadius: 24
-          }}
-        >
-          <PauseIcon size={40} />
-          <div className="font-display" style={{ fontSize: 26, fontWeight: 900 }}>
-            Round Paused
-          </div>
-          <div style={{ fontSize: 15, color: 'var(--muted)' }}>
-            Card tucked away until you&apos;re ready.
-          </div>
-          <button
-            onClick={onTogglePause}
-            className="btn-primary"
-            style={{ width: 'auto', padding: '14px 28px', marginTop: 6 }}
-          >
-            Resume
-          </button>
-        </div>
-      ) : (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <div
-            key={cardKey}
-            className={`play-card-wrap ${
-              buzzPending ? 'animate-shake' : cardAnim === 'shake' ? 'animate-shake' : 'animate-pop'
-            }`}
-          >
-            <div
-              className="play-card"
-              style={buzzPending ? { borderColor: 'var(--error)' } : undefined}
-            >
-              {buzzPending && (
+          <div className="play-card-wrap animate-pop">
+            <div className="play-card">
+              <div
+                className="card-body card-back-pattern"
+                style={{
+                  minHeight: 372,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  textAlign: 'center',
+                  gap: 14
+                }}
+              >
+                <div className="corner-ticks" />
                 <div
+                  className="font-display"
                   style={{
-                    background: 'var(--error)',
-                    color: '#fffdf7',
-                    borderRadius: 14,
-                    padding: '9px 12px',
-                    marginBottom: 8,
-                    textAlign: 'center',
-                    fontSize: 14,
+                    padding: '6px 18px',
+                    borderRadius: 10,
+                    border: '3px double var(--ink)',
+                    background: 'var(--card)',
+                    fontSize: 18,
                     fontWeight: 900,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6
+                    letterSpacing: '0.1em',
+                    transform: 'rotate(-3deg)'
                   }}
                 >
-                  <BellIcon size={16} />
-                  <span>Buzzed by Judge! Next card…</span>
+                  PAUSED
                 </div>
-              )}
-              <div
-                className="card-body"
-                style={{ '--deck-accent': deckAccent } as CSSProperties}
-              >
-                <div className="target-box">
-                  <div className="target-word">{card.word}</div>
+                <div style={{ fontSize: 15, color: 'var(--muted)', maxWidth: 220 }}>
+                  Card placed face-down until you&apos;re ready.
                 </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div className="label-caps" style={{ color: 'var(--error)', textAlign: 'center' }}>
-                    Don&apos;t Say
-                  </div>
-                  <div className="taboo-ledger">
-                    {card.taboo.map((w) => (
-                      <div key={w} className="taboo-row">
-                        {w}
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <button
+                  onClick={onTogglePause}
+                  className="btn-primary"
+                  style={{ width: 'auto', padding: '12px 26px', fontSize: 17 }}
+                >
+                  <PlayIcon size={17} />
+                  <span>Resume</span>
+                </button>
               </div>
             </div>
+          </div>
+        </div>
+      ) : (
+        <div
+          style={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            gap: 10
+          }}
+        >
+          <TabooCard
+            card={card}
+            cardKey={cardKey}
+            cardNumber={cardNumber}
+            cardAnim={cardAnim}
+            buzzPending={buzzPending}
+            buzzMessage="Buzzed by Judge! Next card…"
+            dragX={dragX}
+            isDragging={isDragging}
+            swipeDir={swipeDir}
+            swipeProgress={swipeProgress}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={finishDrag}
+            onPointerCancel={cancelDrag}
+          />
+
+          <div
+            style={{
+              textAlign: 'center',
+              fontSize: 12,
+              fontWeight: 800,
+              color: 'var(--muted)'
+            }}
+          >
+            ← Swipe left to Skip &nbsp;•&nbsp; Swipe right for Got It →
           </div>
         </div>
       )}

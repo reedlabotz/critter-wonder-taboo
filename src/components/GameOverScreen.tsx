@@ -1,4 +1,5 @@
 import type { Team } from '../types';
+import { CritterBadge } from './CritterBadge';
 import { RotateIcon, SettingsIcon } from './Icons';
 
 interface GameOverScreenProps {
@@ -24,11 +25,12 @@ export function GameOverScreen({ teams, onPlayAgain, onBackToSetup }: GameOverSc
     <div className="flex-1 animate-pop" style={{ justifyContent: 'center', gap: 20 }}>
       <div className="play-card-wrap">
         <div className="play-card" style={{ textAlign: 'center' }}>
-          <div className="card-body" style={{ padding: '26px 18px', gap: 14 }}>
-            <div style={{ fontSize: 64, lineHeight: 1 }}>{winnerEmoji}</div>
+          <div className="card-body" style={{ padding: '26px 18px', gap: 14, alignItems: 'center' }}>
+            <div className="corner-ticks" />
+            <CritterBadge emoji={winnerEmoji} size="lg" active />
             <div className="label-caps">Final Score</div>
             <h2 style={{ margin: 0, fontSize: 30, fontWeight: 900 }}>{headline}</h2>
-            <div className="grid-2" style={{ marginTop: 4 }}>
+            <div className="grid-2" style={{ marginTop: 4, width: '100%' }}>
               {teams.map((t, idx) => (
                 <div
                   key={idx}

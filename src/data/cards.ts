@@ -1,6 +1,6 @@
 import type { Card, ThemeInfo, ThemeId } from "../types";
 
-export const APP_VERSION = "v14";
+export const APP_VERSION = "v15";
 
 export const TEAM_PRESETS: ReadonlyArray<{ name: string; emoji: string }> = [
   { name: "Team Tigers", emoji: "🐯" },

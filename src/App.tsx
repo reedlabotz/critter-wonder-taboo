@@ -68,6 +68,7 @@ export function App() {
   const [buzzPending, setBuzzPending] = useState(false);
   const [canUndoBuzz, setCanUndoBuzz] = useState(false);
   const buzzTimerRef = useRef<number | null>(null);
+  const lastBuzzedCardRef = useRef<Card | null>(null);
 
   // PeerJS Host state
   const [roomCode] = useState(generateRoomCode);
@@ -160,6 +161,7 @@ export function App() {
     clearBuzzTimer();
     setBuzzPending(false);
     setCanUndoBuzz(false);
+    lastBuzzedCardRef.current = null;
     const turnTotal = turnHistoryRef.current.reduce((sum, item) => sum + item.points, 0);
     setTeams((prev) =>
       prev.map((t, idx) => (idx === currentTeamIdx ? { ...t, score: t.score + turnTotal } : t))
@@ -169,6 +171,7 @@ export function App() {
 
   const currentCard = deckState.cards[deckState.index] ?? CARDS[0];
   const turnPoints = turnHistory.reduce((sum, item) => sum + item.points, 0);
+  const turnDuration = Math.max(15, roundDuration - (currentRound - 1) * 15);
 
   // Keep refs for PeerJS callbacks so they always read fresh state
   const hostHandlersRef = useRef({
@@ -186,6 +189,7 @@ export function App() {
       triggerHaptic('buzz');
       hostSessionRef.current?.send({ type: 'boop' });
 
+      lastBuzzedCardRef.current = card;
       setBuzzPending(true);
       setCanUndoBuzz(false);
       clearBuzzTimer();
@@ -205,6 +209,7 @@ export function App() {
         clearBuzzTimer();
         setBuzzPending(false);
         setCanUndoBuzz(false);
+        lastBuzzedCardRef.current = null;
         setTimeLeft((t) => t + 5);
         playSound('undo', soundOnRef.current);
         triggerHaptic('undo');
@@ -212,6 +217,8 @@ export function App() {
       }
 
       if (canUndoBuzz) {
+        const buzzedCard = lastBuzzedCardRef.current;
+        lastBuzzedCardRef.current = null;
         setCanUndoBuzz(false);
         setTimeLeft((t) => t + 5);
         setTurnHistory((prev) => {
@@ -220,7 +227,15 @@ export function App() {
           if (last.outcome !== 'taboo') return prev;
           return prev.slice(0, -1);
         });
-        setDeckState((prev) => ({ ...prev, index: Math.max(0, prev.index - 1) }));
+        setDeckState((prev) => {
+          if (prev.index > 0) {
+            return { ...prev, index: prev.index - 1 };
+          }
+          if (buzzedCard) {
+            return { cards: [buzzedCard, ...prev.cards], index: 0 };
+          }
+          return prev;
+        });
         setCardAnim('pop');
         setCardKey((k) => k + 1);
         playSound('undo', soundOnRef.current);
@@ -261,9 +276,10 @@ export function App() {
         teams,
         card: screen === 'playing' ? currentCard : null,
         cardKey,
+        cardNumber: deckState.index + 1,
         turnPoints,
         timeLeft,
-        roundDuration,
+        roundDuration: turnDuration,
         isPaused,
         buzzPending,
         canUndoBuzz,
@@ -279,9 +295,10 @@ export function App() {
     currentTeamIdx,
     currentCard,
     cardKey,
+    deckState.index,
     turnPoints,
     timeLeft,
-    roundDuration,
+    turnDuration,
     isPaused,
     buzzPending,
     canUndoBuzz,
@@ -289,27 +306,26 @@ export function App() {
     roundsPerTeam
   ]);
 
-  // Game countdown timer (paused during manual pause or buzz notice)
+  // Game countdown timer (pure state decrement; side effects handled in effect below)
   useEffect(() => {
     if (isJudgeMode || screen !== 'playing' || isPaused || buzzPending) return;
     const id = window.setInterval(() => {
-      setTimeLeft((prev) => {
-        const next = prev - 1;
-        if (next > 0 && next <= 5) {
-          playSound('tick', soundOnRef.current);
-        }
-        if (next <= 0) {
-          window.clearInterval(id);
-          playSound('timeUp', soundOnRef.current);
-          triggerHaptic('timeUp');
-          queueMicrotask(finishTurn);
-          return 0;
-        }
-        return next;
-      });
+      setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [isJudgeMode, screen, isPaused, buzzPending, finishTurn]);
+  }, [isJudgeMode, screen, isPaused, buzzPending]);
+
+  // Handle tick sounds and turn end cleanly outside state updaters
+  useEffect(() => {
+    if (isJudgeMode || screen !== 'playing' || isPaused || buzzPending) return;
+    if (timeLeft > 0 && timeLeft <= 5) {
+      playSound('tick', soundOnRef.current);
+    } else if (timeLeft === 0) {
+      playSound('timeUp', soundOnRef.current);
+      triggerHaptic('timeUp');
+      finishTurn();
+    }
+  }, [isJudgeMode, screen, isPaused, buzzPending, timeLeft, finishTurn]);
 
   useEffect(() => {
     if (screen !== 'gameover') return;
@@ -327,6 +343,7 @@ export function App() {
       onDisconnected: () => {
         setJudgeStatus('idle');
         setJudgeSyncState(null);
+        setJudgeError('Disconnected from the main phone.');
       },
       onMessage: (msg: PeerMessage) => {
         if (msg.type === 'sync') {
@@ -370,6 +387,17 @@ export function App() {
     setTeams((prev) => prev.map((t, i) => (i === idx ? { ...t, name } : t)));
   };
 
+  const handleCycleTeamEmoji = (idx: number) => {
+    setTeams((prev) =>
+      prev.map((t, i) => {
+        if (i !== idx) return t;
+        const curPresetIdx = TEAM_PRESETS.findIndex((p) => p.emoji === t.emoji);
+        const nextPreset = TEAM_PRESETS[(curPresetIdx + 1) % TEAM_PRESETS.length];
+        return { ...t, emoji: nextPreset.emoji };
+      })
+    );
+  };
+
   const handleStartMatch = () => {
     getAudioCtx();
     clearBuzzTimer();
@@ -388,7 +416,7 @@ export function App() {
     setBuzzPending(false);
     setCanUndoBuzz(false);
     setTurnShowOops(hostStatus !== 'connected');
-    setTimeLeft(roundDuration);
+    setTimeLeft(turnDuration);
     setIsPaused(false);
     setTurnHistory([]);
     setCardAnim('pop');
@@ -489,6 +517,7 @@ export function App() {
                 onAddTeam={handleAddTeam}
                 onRemoveTeam={handleRemoveTeam}
                 onRenameTeam={handleRenameTeam}
+                onCycleTeamEmoji={handleCycleTeamEmoji}
                 onSelectTheme={setSelectedTheme}
                 onSelectDuration={setRoundDuration}
                 onSelectRounds={setRoundsPerTeam}
@@ -502,7 +531,7 @@ export function App() {
                 currentTeamIdx={currentTeamIdx}
                 currentRound={currentRound}
                 roundsPerTeam={roundsPerTeam}
-                roundDuration={roundDuration}
+                roundDuration={turnDuration}
                 onStartTurn={handleStartTurn}
                 onBackToSetup={() => setScreen('setup')}
               />
@@ -512,10 +541,11 @@ export function App() {
                 team={teams[currentTeamIdx]}
                 card={currentCard}
                 cardKey={cardKey}
+                cardNumber={deckState.index + 1}
                 cardAnim={cardAnim}
                 turnPoints={turnPoints}
                 timeLeft={timeLeft}
-                roundDuration={roundDuration}
+                roundDuration={turnDuration}
                 isPaused={isPaused}
                 buzzPending={buzzPending}
                 showOopsButton={turnShowOops}

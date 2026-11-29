@@ -1,4 +1,4 @@
-const CACHE_NAME = 'taboo-party-v14';
+const CACHE_NAME = 'taboo-party-v15';
 const ASSETS = [
   './',
   './index.html',

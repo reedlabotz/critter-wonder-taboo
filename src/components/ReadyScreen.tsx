@@ -1,4 +1,5 @@
 import type { Team } from '../types';
+import { CritterBadge } from './CritterBadge';
 
 interface ReadyScreenProps {
   teams: Team[];
@@ -55,7 +56,8 @@ export function ReadyScreen({
 
       <div className="play-card-wrap">
         <div className="play-card" style={{ textAlign: 'center' }}>
-          <div className="card-body" style={{ padding: '26px 18px', gap: 10 }}>
+          <div className="card-body" style={{ padding: '26px 18px', gap: 12, alignItems: 'center' }}>
+            <div className="corner-ticks" />
             <div
               style={{
                 display: 'inline-block',
@@ -71,8 +73,11 @@ export function ReadyScreen({
             >
               Round {currentRound} of {roundsPerTeam}
             </div>
-            <div style={{ fontSize: 64, lineHeight: 1.1, marginTop: 6 }}>{team.emoji}</div>
-            <h2 style={{ margin: 0, fontSize: 28, fontWeight: 900 }}>{team.name}&apos;s Turn</h2>
+            <CritterBadge emoji={team.emoji} size="lg" active />
+            <h2 style={{ margin: 0, fontSize: 28, fontWeight: 900 }}>
+              {team.name}
+              {team.name.trim().toLowerCase().endsWith('s') ? "'" : "'s"} Turn
+            </h2>
             <p style={{ margin: '2px 0 10px', fontSize: 16, color: 'var(--muted)' }}>
               Hand this phone to the <strong style={{ color: 'var(--ink)' }}>Clue Giver</strong>.
             </p>
@@ -100,7 +105,8 @@ export function ReadyScreen({
         </button>
         <button
           onClick={onBackToSetup}
-          style={{ padding: 12, fontSize: 15, fontWeight: 800, color: 'var(--muted)' }}
+          className="btn-ghost"
+          style={{ width: '100%', padding: 13, color: 'var(--muted)' }}
         >
           ← Back to Setup
         </button>

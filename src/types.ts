@@ -45,6 +45,7 @@ export interface HostSyncState {
   teams: Team[];
   card: Card | null;
   cardKey: number;
+  cardNumber: number;
   turnPoints: number;
   timeLeft: number;
   roundDuration: number;

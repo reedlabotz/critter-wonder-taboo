@@ -1,4 +1,5 @@
 import type { Team, TurnEntry } from '../types';
+import { CritterBadge } from './CritterBadge';
 import { BellIcon, CheckIcon, SkipIcon } from './Icons';
 
 interface SummaryScreenProps {
@@ -24,8 +25,10 @@ export function SummaryScreen({
     <div className="flex-1 animate-pop" style={{ justifyContent: 'space-between', gap: 14 }}>
       <div className="stack" style={{ gap: 12 }}>
         <div style={{ textAlign: 'center', paddingTop: 4 }}>
-          <div style={{ fontSize: 42, lineHeight: 1 }}>{team.emoji}</div>
-          <h2 style={{ margin: '6px 0 4px', fontSize: 26, fontWeight: 900 }}>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 6 }}>
+            <CritterBadge emoji={team.emoji} size="md" active />
+          </div>
+          <h2 style={{ margin: '0 0 4px', fontSize: 26, fontWeight: 900 }}>
             Time&apos;s Up, {team.name}!
           </h2>
           <div
@@ -65,7 +68,7 @@ export function SummaryScreen({
               No cards played this round.
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="summary-ledger">
               {turnHistory.map((item, idx) => {
                 let bg = 'var(--secondary)';
                 let fg = 'var(--secondary-fg)';
@@ -88,15 +91,7 @@ export function SummaryScreen({
                   <button
                     key={idx}
                     onClick={() => onCycleOutcome(idx)}
-                    className="between"
-                    style={{
-                      width: '100%',
-                      padding: '11px 12px',
-                      borderRadius: 12,
-                      border: '1.5px solid var(--border-soft)',
-                      background: 'var(--card-inset)',
-                      textAlign: 'left'
-                    }}
+                    className="between summary-row"
                   >
                     <div style={{ minWidth: 0 }}>
                       <div className="truncate" style={{ fontSize: 16, fontWeight: 900 }}>

@@ -1,15 +1,16 @@
-import { useState, type CSSProperties } from 'react';
-import { THEME_ACCENTS } from '../data/cards';
+import { useState } from 'react';
 import type { HostSyncState, JudgeConnectionStatus } from '../types';
 import { getAudioCtx } from '../utils/audio';
+import { CritterBadge } from './CritterBadge';
 import {
   BellIcon,
-  PauseIcon,
+  HourglassIcon,
   ScaleIcon,
   UndoIcon,
   VolumeOffIcon,
   VolumeOnIcon
 } from './Icons';
+import { TabooCard } from './TabooCard';
 
 interface JudgeScreenProps {
   initialCode: string;
@@ -47,7 +48,7 @@ export function JudgeScreen({
           <div className="play-card">
             <div className="card-body stack" style={{ padding: '24px 18px', textAlign: 'center' }}>
               <div style={{ display: 'flex', justifyContent: 'center', color: 'var(--primary)' }}>
-                <ScaleIcon size={40} />
+                <ScaleIcon size={38} />
               </div>
               <h2 style={{ margin: 0, fontSize: 24, fontWeight: 900 }}>Companion Judge</h2>
               <p style={{ margin: 0, fontSize: 15, color: 'var(--muted)', lineHeight: 1.45 }}>
@@ -111,14 +112,13 @@ export function JudgeScreen({
         : syncState.timeLeft <= 15
           ? 'var(--warning)'
           : 'var(--primary)';
-    const deckAccent = THEME_ACCENTS[syncState.card.theme] ?? 'var(--primary)';
 
     return (
       <div className="flex-1" style={{ justifyContent: 'space-between', gap: 12 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div className="between">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-              <span style={{ fontSize: 22 }}>{syncState.team.emoji}</span>
+              <CritterBadge emoji={syncState.team.emoji} size="sm" active />
               <span className="truncate" style={{ fontSize: 16, fontWeight: 900 }}>
                 {syncState.team.name}
               </span>
@@ -147,9 +147,18 @@ export function JudgeScreen({
               </button>
               <div
                 className={`tabular-nums font-display ${syncState.timeLeft <= 5 ? 'animate-urgent' : ''}`}
-                style={{ fontSize: 26, fontWeight: 900, minWidth: 48, textAlign: 'right' }}
+                style={{
+                  fontSize: 24,
+                  fontWeight: 900,
+                  minWidth: 54,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'flex-end',
+                  gap: 4
+                }}
               >
-                {syncState.timeLeft}s
+                <HourglassIcon size={16} />
+                <span>{syncState.timeLeft}s</span>
               </div>
             </div>
           </div>
@@ -159,78 +168,52 @@ export function JudgeScreen({
         </div>
 
         {syncState.isPaused ? (
-          <div
-            className="panel flex-1"
-            style={{
-              alignItems: 'center',
-              justifyContent: 'center',
-              textAlign: 'center',
-              gap: 12,
-              borderRadius: 24
-            }}
-          >
-            <PauseIcon size={40} />
-            <div className="font-display" style={{ fontSize: 24, fontWeight: 900 }}>
-              Round Paused
-            </div>
-            <div style={{ fontSize: 15, color: 'var(--muted)' }}>
-              Waiting for the Clue Giver to resume…
-            </div>
-          </div>
-        ) : (
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <div
-              key={syncState.cardKey}
-              className={`play-card-wrap ${syncState.buzzPending ? 'animate-shake' : 'animate-pop'}`}
-            >
-              <div
-                className="play-card"
-                style={syncState.buzzPending ? { borderColor: 'var(--error)' } : undefined}
-              >
-                {syncState.buzzPending && (
+            <div className="play-card-wrap animate-pop">
+              <div className="play-card">
+                <div
+                  className="card-body card-back-pattern"
+                  style={{
+                    minHeight: 310,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    textAlign: 'center',
+                    gap: 12
+                  }}
+                >
+                  <div className="corner-ticks" />
                   <div
+                    className="font-display"
                     style={{
-                      background: 'var(--error)',
-                      color: '#fffdf7',
-                      borderRadius: 14,
-                      padding: '9px 12px',
-                      marginBottom: 8,
-                      textAlign: 'center',
-                      fontSize: 14,
+                      padding: '6px 18px',
+                      borderRadius: 10,
+                      border: '3px double var(--ink)',
+                      background: 'var(--card)',
+                      fontSize: 18,
                       fontWeight: 900,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 6
+                      letterSpacing: '0.1em',
+                      transform: 'rotate(-3deg)'
                     }}
                   >
-                    <BellIcon size={16} />
-                    <span>Buzzed! Next card…</span>
+                    PAUSED
                   </div>
-                )}
-                <div
-                  className="card-body"
-                  style={{ '--deck-accent': deckAccent } as CSSProperties}
-                >
-                  <div className="target-box">
-                    <div className="target-word">{syncState.card.word}</div>
-                  </div>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div className="label-caps" style={{ color: 'var(--error)', textAlign: 'center' }}>
-                      Don&apos;t Say
-                    </div>
-                    <div className="taboo-ledger">
-                      {syncState.card.taboo.map((w) => (
-                        <div key={w} className="taboo-row">
-                          {w}
-                        </div>
-                      ))}
-                    </div>
+                  <div style={{ fontSize: 15, color: 'var(--muted)' }}>
+                    Waiting for the Clue Giver to resume…
                   </div>
                 </div>
               </div>
             </div>
+          </div>
+        ) : (
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+            <TabooCard
+              card={syncState.card}
+              cardKey={syncState.cardKey}
+              cardNumber={syncState.cardNumber}
+              cardAnim={syncState.buzzPending ? 'shake' : 'pop'}
+              buzzPending={syncState.buzzPending}
+              buzzMessage="Buzzed! Next card…"
+            />
           </div>
         )}
 
@@ -260,17 +243,15 @@ export function JudgeScreen({
                     getAudioCtx();
                     onOops();
                   }}
-                  className="btn-ghost"
+                  className="btn-primary"
                   style={{
-                    width: '100%',
                     padding: '13px',
-                    fontSize: 15,
-                    borderColor: 'var(--ink)',
+                    fontSize: 16,
                     background: 'var(--accent)',
                     color: 'var(--accent-fg)'
                   }}
                 >
-                  <UndoIcon size={17} />
+                  <UndoIcon size={18} />
                   <span>Oops! Undo Last Buzz (+5s)</span>
                 </button>
               )}
@@ -316,10 +297,13 @@ export function JudgeScreen({
 
       <div className="play-card-wrap">
         <div className="play-card" style={{ textAlign: 'center' }}>
-          <div className="card-body" style={{ padding: '26px 18px', gap: 12 }}>
-            <div style={{ fontSize: 52, lineHeight: 1 }}>
-              {syncState.screen === 'gameover' ? '🏆' : syncState.team.emoji}
-            </div>
+          <div className="card-body" style={{ padding: '26px 18px', gap: 12, alignItems: 'center' }}>
+            <div className="corner-ticks" />
+            <CritterBadge
+              emoji={syncState.screen === 'gameover' ? '🏆' : syncState.team.emoji}
+              size="lg"
+              active
+            />
             <h2 style={{ margin: 0, fontSize: 24, fontWeight: 900 }}>
               {syncState.screen === 'setup' && 'Getting Ready…'}
               {syncState.screen === 'ready' && `Up Next: ${syncState.team.name}`}
@@ -332,12 +316,12 @@ export function JudgeScreen({
                 : 'Scores and turn controls are managed on the main phone.'}
             </p>
 
-            <div className="grid-2" style={{ marginTop: 6 }}>
+            <div className="grid-2" style={{ marginTop: 6, width: '100%' }}>
               {syncState.teams.map((t, idx) => (
                 <div
                   key={idx}
                   style={{
-                    padding: '11px 12px',
+                    padding: '10px 12px',
                     borderRadius: 12,
                     border: '1.5px solid var(--border-soft)',
                     background: 'var(--card-inset)',
